@@ -14,3 +14,7 @@
 Passe deine Dominion-Partien im Spiel mit **F8** an: etwa Dorf und Markt gemeinsam verdoppeln oder zusätzliche Start- und Zugregeln kombinieren. Der Patch bietet deutsche und englische Menüs, größere Online-Bannlisten und behebt den Wechsel von „Privates Spiel“ zu öffentlich beim Leeren der Kartenauswahl. Kampagneneffekte wirken aktuell in **Lokal spielen und Weitergeben**, nicht in Online-Partien.
 
 Customize Dominion with an **F8** editor: double Supply piles, combine special rules, and use larger online ban lists. Includes German and English menus. Campaign effects currently work in **local play and pass-and-play**, not online. See the release page for installation and limitations.
+
+## Dominion XPACK Extractor
+
+Entpacke `Dominion.xpack` unter Windows oder exportiere einzelne Ressourcen wie Soundeffekte und Musik als OGG. [Download](https://github.com/Serpens66/Dominion/releases/tag/xpack-v1.0.0) · [Anleitung / English & Deutsch](Xpack/README.md)
