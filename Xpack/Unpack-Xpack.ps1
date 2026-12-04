@@ -1,17 +1,48 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory, Position = 0)]
+    [Parameter(Position = 0)]
     [string] $Package,
     [Parameter(Position = 1)]
     [string] $Output,
     [string] $Prefix,
     [switch] $List,
-    [switch] $Ogg
+    [switch] $Ogg,
+    [switch] $Interactive
 )
 
 $ErrorActionPreference = 'Stop'
 
 try {
+    if ($Interactive) {
+        Write-Host 'Dominion XPACK Extractor'
+        Write-Host 'In Steam: Dominion > Manage > Browse local files.'
+        Write-Host 'In File Explorer: press Ctrl+L, then Ctrl+C to copy the folder path.'
+        $Package = (Read-Host 'Paste the game folder path here and press Enter').Trim().Trim('"')
+        if ($Package -and (Test-Path -LiteralPath $Package -PathType Container)) {
+            $Package = Join-Path $Package 'Dominion.xpack'
+        }
+        if (-not $Package -or -not (Test-Path -LiteralPath $Package -PathType Leaf)) {
+            throw 'Dominion.xpack was not found. Open the tool again and check the path.'
+        }
+
+        Write-Host '1 = All files   2 = Sound effects (OGG)   3 = Music (OGG)'
+        $choice = Read-Host 'Choose 1, 2 or 3 (Enter = all files)'
+        $folder = switch ($choice) {
+            { $_ -in '', '1' } { 'Dominion-Files' }
+            '2' { $Prefix = 'res/sound/'; $Ogg = $true; 'Dominion-Sounds' }
+            '3' { $Prefix = 'res/music/'; $Ogg = $true; 'Dominion-Music' }
+            default { throw 'Enter 1, 2 or 3. Open the tool again to retry.' }
+        }
+        $Output = Join-Path $PSScriptRoot $folder
+        $suffix = 2
+        while (Test-Path -LiteralPath $Output) {
+            $Output = Join-Path $PSScriptRoot "$folder-$suffix"
+            $suffix++
+        }
+    }
+    if (-not $Package) {
+        throw 'Give the path to Dominion.xpack or double-click Unpack-Xpack.cmd.'
+    }
     $packagePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Package)
     if (-not $Output) {
         $Output = [IO.Path]::GetFileNameWithoutExtension($packagePath) + '-unpacked'

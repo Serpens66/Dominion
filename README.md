@@ -17,4 +17,4 @@ Customize Dominion with an **F8** editor: double Supply piles, combine special r
 
 ## Dominion XPACK Extractor
 
-Entpacke `Dominion.xpack` unter Windows oder exportiere einzelne Ressourcen wie Soundeffekte und Musik als OGG. [Download](https://github.com/Serpens66/Dominion/releases/tag/xpack-v1.0.0) · [Anleitung / English & Deutsch](Xpack/README.md)
+Entpacke `Dominion.xpack` unter Windows oder exportiere einzelne Ressourcen wie Soundeffekte und Musik als OGG. [Download](https://github.com/Serpens66/Dominion/releases/tag/xpack-v1.0.1) · [Anleitung / English & Deutsch](Xpack/README.md)
