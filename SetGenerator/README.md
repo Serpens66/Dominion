@@ -10,7 +10,15 @@
 
 Mit **Neu würfeln** ersetzt du genau einen Hauptstapel oder eine Landschaft. Die übrigen Stapel und Landschaften bleiben erhalten. Abhängige Zusatzkarten und der Kingdom-Code werden neu ermittelt. Gibt es keinen passenden Ersatz, bleibt die Ziehung unverändert. **Festhalten** sperrt den Einzelwurf und übernimmt den Eintrag auch in die nächste vollständige Ziehung.
 
-Für Projekte muss die Obergrenze unter **Landschaften → Projekte** größer als null sein. Ältere Einstellungen können noch 0–0 enthalten. Bei **Auto** muss Renaissance für die Ziehung freigegeben sein. Mit einer eigenen Landschaftsquote für Renaissance kannst du Projekte auch ohne Hauptstapel aus dieser Erweiterung zulassen.
+Mit **Auswählen** öffnest du die Liste der passenden Ersatzkarten. Suche nach dem deutschen oder englischen Namen oder filtere nach Erweiterung. Ein Klick übernimmt die Karte. **Abbrechen** oder Escape lässt alles unverändert. Bei einem Zeitlimit ist die Liste als unvollständig markiert. Zum Ersetzen einer festgehaltenen Karte löse zuerst **Festhalten**. Die neu gewählte Karte wird nur auf Wunsch festgehalten.
+
+### Landschaften und Herkunft
+
+Bei **Auto** folgen Landschaften normalerweise den aktiven und ausgelosten Königreich-Erweiterungen. Mit **Landschaften unabhängig von Königreich-Erweiterungen ziehen** stehen alle Herkünfte auf Auto zur Verfügung, ohne Plätze im Lostopf zu belegen. Eigene Herkunftsquoten gelten in beiden Modi, etwa 0–0 zum Sperren. Die Option wird mitgespeichert. Ältere Einstellungen und **Landschaftsquoten zurücksetzen** verwenden den gekoppelten Modus.
+
+Unter den Typen und Herkünften steht, wie viele Karten nach den Landschaftsquoten und der Erweiterungsauswahl infrage kommen. Die Gesamtzeile zeigt die maximal gleichzeitig mögliche Anzahl. Die Prüfung berücksichtigt festgehaltene und ausgeschlossene Karten. Weitere Königreichsregeln und der Aufbau können die Auswahl noch einschränken.
+
+Beispiel mit einem Zufallsplatz und festgehaltener Menagerie-Karte bei Basis und Blütezeit als festen Sets: Bei höchstens einem Ereignis und einem Weg sind mit Auto nur zwei Landschaften möglich. Für eine dritte Landschaft kannst du unter **Herkunft → Renaissance** 0–1 einstellen oder die unabhängige Auswahl aktivieren. Für Projekte muss auch **Projekte → Bis** mindestens 1 sein. Ältere Einstellungen können noch 0–0 enthalten.
 
 Der Kingdom-Code enthält auch die gezogenen Landschaften, Verbündeten, Prophezeiungen und Zusatzkarten-Zuordnungen sowie die konkrete Auswahl für Platin/Kolonien und Unterschlüpfe. Ausgeschaltete Optionen werden ausdrücklich mitgegeben. Automatisch benötigtes Material wie Pferde und Ruinen folgt den ausgewählten Karten. Der Abschnitt `-e` nennt die Erweiterungen der exportierten Auswahl. Für die automatische Übernahme der Aufbauoptionen ist der passende Import-Patch nötig; ohne ihn Platin/Kolonien, Unterschlüpfe und Landschaftszahl im Spiel prüfen.
 

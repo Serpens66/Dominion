@@ -104,6 +104,62 @@ function choose(n,k){let value=1n;for(let i=1;i<=k;i++)value=value*BigInt(n-i+1)
   assert.equal(reroll(landscapes[0], {landscapePool: projects.slice(0, 2)}), null);
   assert.equal(reroll(landscapes[0], {landscapeCount: {min: 0, max: 1}}), null);
 }
+{
+  const messages = [], self = {postMessage: message => messages.push(message)};
+  const {listReplacements, analyzeExpansionLottery} = vm.runInNewContext(
+    worker + "\n({listReplacements,analyzeExpansionLottery})", {self});
+  const main = base.slice(0, 11).map(card => card.id);
+  const landscapes = ["advance", "canal"];
+  const manual = (input, replacement) => ({...input, reroll: {...input.reroll, replacement}});
+  const piles = request([], base, {
+    kingdomSize: 11, landscapeCount: {min: 0, max: 3}, landscapePool: get(...landscapes),
+    reroll: {id: main[1], main, landscapes}, rules: [rule(base.slice(11, 13), 1, 1)],
+  });
+  self.onmessage({data: {type: "choices", request: piles}});
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].type, "choices");
+  assert.equal(messages[0].complete, true);
+  assert.deepEqual([...messages[0].ids], [base[11].id, base[12].id]);
+  for (const id of messages[0].ids) {
+    const result = api.analyzeKingdom(manual(piles, id), () => {}).result;
+    assert.deepEqual([...result.main], main.with(1, id));
+    assert.deepEqual([...result.landscapes], landscapes);
+  }
+  for (const id of [main[1], main[2], "canal", base[13].id]) {
+    assert.equal(api.analyzeKingdom(manual(piles, id), () => {}).result, null);
+  }
+  assert.equal(listReplacements({...piles, fixed: [base[1]]}).ids.length, 0);
+  assert.equal(listReplacements(piles, Date.now() - 1).complete, false);
+
+  const land = {...piles, rules: [], reroll: {id: "advance", main, landscapes},
+    landscapePool: get(...landscapes, "way_of_the_mouse", "gamble", "foray"),
+    landscapeRules: [rule(get("gamble"), 0, 0)], extras: []};
+  // Way of the Mouse needs an unused Action pile, Gamble is excluded by quota.
+  assert.deepEqual([...listReplacements(land).ids], ["foray"]);
+  assert.equal(api.analyzeKingdom(manual(land, "way_of_the_mouse"), () => {}).result, null);
+  const withAction = {...land, extras: get("village")};
+  assert.deepEqual([...listReplacements(withAction).ids], ["way_of_the_mouse", "foray"]);
+  const selected = api.analyzeKingdom(manual(withAction, "way_of_the_mouse"), () => {}).result;
+  assert.deepEqual([...selected.landscapes], ["way_of_the_mouse", "canal"]);
+  assert.equal(selected.assignments[0].targets[0], "village");
+  const locked = {...land, landscapePool: land.landscapePool.map(card =>
+    card.id === "advance" ? {...card, choice: "pinned"} : card)};
+  assert.equal(listReplacements(locked).ids.length, 0);
+  assert.deepEqual([...listReplacements({...withAction, requireLoot: true}).ids], ["foray"]);
+
+  const lottery = {...piles, rules: [], candidates: [...base.slice(0, 12), ...get("raze", "supplies")],
+    expansionLottery: {always: ["base"], required: [], optional: ["adventures", "menagerie"],
+      count: 1, autoLandscapes: [], weights: {adventures: 0.1, menagerie: 10}}};
+  assert.deepEqual([...listReplacements(lottery).ids].sort(), [base[11].id, "raze", "supplies"].sort());
+  const chosen = analyzeExpansionLottery(manual(lottery, "raze"), () => {}).result;
+  assert.deepEqual([...chosen.randomExpansions], ["adventures"]);
+  assert.equal(chosen.main[1], "raze");
+  lottery.expansionLottery.weights.adventures = 0;
+  assert.deepEqual([...listReplacements(lottery).ids].sort(), [base[11].id, "supplies"].sort());
+  assert.equal(analyzeExpansionLottery(manual(lottery, "raze"), () => {}).result, null);
+  lottery.expansionLottery.autoLandscapes = ["renaissance"];
+  assert.equal(listReplacements(lottery).ids.length, 0);
+}
 let out=api.analyzeKingdom(request([],base),()=>{});
 assert.equal(out.total,choose(26,10));
 assert.equal(out.result.main.length,10);
@@ -425,7 +481,7 @@ const fixtureFields = values => values.map(value => ({
   value: String(value), min: "0", get valueAsNumber() { return Number(this.value); },
 }));
 const researchContext = {
-  ...propertyContext, includeRelated: {checked: false},
+  ...propertyContext, includeRelated: {checked: false}, independentLandscapes: {checked: false},
   editionInputs: new Map(), isFirstEdition: card => card.edition === "first",
   randomExpansionCount: {value: "2"}, coloniesMode: {value: "always"}, sheltersMode: {value: "rules"}, requireLoot: {checked: false},
   poolChoices: new Map(all.map(card => [card.id, {value: card.id === "research" ? "pinned" : "random"}])),
@@ -523,6 +579,49 @@ researchContext.pinnedPriority.checked = false;
 fixtureAPI.updatePinnedQuotaNotes();
 assert.ok([...researchContext.pinnedQuotaNotes.values()].every(note => note.hidden));
 
+// A pinned Menagerie pile takes the only lottery slot. With one Event
+// and one Way allowed, a third Landscape needs a separate source.
+{
+  const ctx = researchContext;
+  for (const field of ctx.poolChoices.values()) field.value = "random";
+  ctx.poolChoices.get("barge").value = "pinned";
+  ctx.randomExpansionCount.value = "1";
+  for (const rule of fixtureAPI.countRules) ctx.rangeInputs.set(rule.id, fixtureFields([0, 10]));
+  for (const id of ctx.expansions) {
+    ctx.expansionModes.get(id).value = id === "base" ? "always" :
+      ["renaissance", "menagerie"].includes(id) ? "random" : "off";
+  }
+  for (const rule of fixtureAPI.landRules) ctx.rangeInputs.set(rule.id,
+    fixtureFields(rule.inherited ? ["", ""] : rule.id === "land-total" ? [3, 4] :
+      rule.distinct ? [0, 4] : rule.id === "land-type-trait" ? [0, 0] : [0, 1]));
+  ctx.availabilityLabels = new Map([["land-type-project", {toggleAttribute() {}}]]);
+  const diagnostics = vm.runInNewContext(sourceFunction("landscapeAvailability") + "\n" +
+    sourceFunction("updateLandscapeAvailability") + "\n({landscapeAvailability, updateLandscapeAvailability})", ctx);
+  const stats = () => diagnostics.landscapeAvailability(fixtureAPI.readDrawRequest());
+  assert.equal(stats().max, 2);
+  assert.equal(stats().counts.project, 0);
+  assert.throws(() => diagnostics.updateLandscapeAvailability(fixtureAPI.readDrawRequest()),
+    /Mindestens 3.*höchstens 2.*Menagerie.*Renaissance/);
+  assert.match(ctx.availabilityLabels.get("land-type-project").textContent, /0 von 20/);
+  ctx.independentLandscapes.checked = true;
+  assert.equal(stats().counts.project, 20);
+  assert.equal(stats().max, 4);
+  ctx.poolChoices.get("canal").value = "excluded";
+  assert.equal(stats().counts.project, 19);
+  ctx.poolChoices.get("canal").value = "pinned";
+  assert.equal(stats().counts.project, 1);
+  const independent = fixtureAPI.readDrawRequest();
+  assert.deepEqual([...independent.expansionLottery.required], ["menagerie"]);
+  assert.ok(fixtureSolver(independent, () => {}).result.landscapes.includes("canal"));
+  ctx.poolChoices.get("canal").value = "random";
+  ctx.rangeInputs.set("land-exp-renaissance", fixtureFields([0, 0]));
+  assert.equal(stats().counts.project, 0);
+  ctx.independentLandscapes.checked = false;
+  ctx.rangeInputs.set("land-exp-renaissance", fixtureFields([0, 1]));
+  assert.equal(stats().max, 3);
+  assert.equal(stats().counts.project, 20);
+}
+
 // A random set that is not drawn contributes only its explicit pins. Its
 // original minimum is inactive, and its other cards remain out of the pool.
 const unselectedPinnedSet = request(get("research"), base.slice(0, 10), {
@@ -545,6 +644,8 @@ const validationContext = {
 const parseSettings = vm.runInNewContext(sourceFunction("readSettings") + "\nreadSettings", validationContext);
 const legacySettings = {version: 1, ranges: {}, cardChoices: {}, setName: "Test"};
 assert.equal(parseSettings(JSON.stringify(legacySettings)).includeRelated, undefined);
+assert.equal(parseSettings(JSON.stringify({...legacySettings, independentLandscapes: true})).independentLandscapes, true);
+assert.throws(() => parseSettings(JSON.stringify({...legacySettings, independentLandscapes: "true"})), /ungültige/);
 assert.equal(parseSettings(JSON.stringify({...legacySettings, pinnedPriority: true})).pinnedPriority, true);
 assert.throws(() => parseSettings(JSON.stringify({...legacySettings, pinnedPriority: "true"})), /ungültige/);
 assert.equal(parseSettings(JSON.stringify({...legacySettings, includeRelated: true, ranges: {attack: ["0", "14"]}})).includeRelated, true);
@@ -553,14 +654,17 @@ assert.throws(() => parseSettings(JSON.stringify({...legacySettings, ranges: {at
 const settingsToggle = {checked: true};
 const applyContext = {
   pinnedPriority: {checked: false},
-  includeRelated: settingsToggle, standardKingdomSize: 10, countRules: [], landRules: [],
+  includeRelated: settingsToggle, independentLandscapes: {checked: false}, standardKingdomSize: 10, countRules: [], landRules: [],
   poolChoices: new Map(), editionInputs: new Map(), requireLoot: {}, coloniesMode: {}, sheltersMode: {},
   uiLanguage: "de", setName: {},
   setKingdomSize: () => {}, applyRangeSettings: () => {}, applyExpansionModes: () => {},
   refreshPreviews: () => {}, refreshPoolSearch: () => {}, updateEffectSet: () => {},
 };
 const applyStoredSettings = vm.runInNewContext(sourceFunction("applySettings") + "\napplySettings", applyContext);
+applyStoredSettings({...legacySettings, independentLandscapes: true});
+assert.equal(applyContext.independentLandscapes.checked, true);
 applyStoredSettings(legacySettings);
+assert.equal(applyContext.independentLandscapes.checked, false);
 assert.equal(settingsToggle.checked, false, "old settings default the new mode to off");
 applyStoredSettings({...legacySettings, includeRelated: true});
 assert.equal(settingsToggle.checked, true);

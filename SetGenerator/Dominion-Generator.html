@@ -245,7 +245,10 @@
   }
   .inline-reset { padding: .3rem .55rem; font-size: .9rem; }
   .landscape-controls { align-items: flex-start; }
-  .landscape-controls p { flex: 1 1 12rem; margin: 0; }
+  .landscape-controls > div { flex: 1 1 16rem; }
+  .landscape-controls p { margin: 0; }
+  .land-availability { flex-basis: 100%; grid-column: 1 / -1; color: var(--muted); font-size: .8rem; font-weight: 400; }
+  .land-availability[data-blocked] { color: var(--accent-text); }
   .options label { display: flex; align-items: baseline; gap: .5rem; padding: .2rem 0; cursor: pointer; }
   .range-columns {
     display: flex;
@@ -718,6 +721,21 @@
   .card-reference-hint[data-tooltip-pinned] { display: block; }
   [data-tooltip-pinned] { z-index: 12; outline: 1px solid var(--accent-text); }
   [data-tooltip-dismissed] { visibility: hidden !important; transition: none !important; }
+  #replacement-dialog {
+    width: min(36rem, 94vw); max-height: 88dvh; padding: 1rem; border-radius: .8rem;
+    color: var(--ink); background: var(--paper); border: 1px solid var(--field-border);
+  }
+  #replacement-dialog[open] { display: flex; flex-direction: column; gap: .65rem; }
+  #replacement-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+  #replacement-dialog :is(h3, p, .row) { margin: 0; }
+  #replacement-title { flex: 1; min-width: 10rem; overflow-wrap: anywhere; }
+  #replacement-dialog :is(input, select) { flex: 1 1 11rem; min-width: 0; max-width: 100%; }
+  #replacement-list { overflow: auto; overscroll-behavior: contain; min-height: 0; }
+  #replacement-list button {
+    display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    text-align: left; gap: .2rem .65rem; border-radius: .4rem; margin-bottom: .3rem; overflow-wrap: anywhere;
+  }
+  #replacement-list small { grid-column: 1 / -1; color: var(--muted); font-weight: normal; }
   .draw-actions label { display: block; font-size: .9rem; }
   .card-preview {
     position: absolute;
@@ -1031,10 +1049,17 @@
         <details>
           <summary class="section-summary" data-en="Landscapes">Landschaften</summary>
           <div class="section-body">
+            <label class="row"><input id="independent-landscapes" type="checkbox">
+              <span data-en="Draw Landscapes independently of Kingdom expansions">Landschaften unabhängig von Königreich-Erweiterungen ziehen</span>
+            </label>
             <div class="row landscape-controls">
-              <p class="muted" id="land-source-help" data-en="Landscapes have their own slots. Under Source expansion, select Auto in both fields to follow the Kingdom pool. Enter 0 to 0 to exclude Landscapes from that expansion. Use the down arrow at 0 to return to Auto.">Landschaften belegen eigene Plätze. Unter Herkunft übernimmt zweimal Auto die Freigabe aus dem Hauptstapel-Pool. 0 bis 0 sperrt die Landschaften dieser Erweiterung. Bei 0 führt der Abwärtspfeil zurück zu Auto.</p>
+              <div>
+                <p class="muted" id="land-source-help"></p>
+                <p class="muted" data-en="Explicit source quotas always apply. Use 0–0 to exclude a source. Step down from 0 to return to Auto.">Eigene Herkunftsquoten gelten immer. 0–0 sperrt eine Herkunft. Bei 0 führt der Abwärtspfeil zurück zu Auto.</p>
+              </div>
               <button id="reset-landscapes" class="secondary inline-reset" type="button" data-en="Reset Landscape quotas">Landschaftsquoten zurücksetzen</button>
             </div>
+            <p class="muted" id="land-availability-help" data-en="Available cards by source and Landscape quotas, before checking Kingdom rules and setup. Random sources can be mutually exclusive.">Verfügbare Karten nach Herkunft und Landschaftsquoten, vor Prüfung der Königreichsregeln und des Aufbaus. Zufallssets können sich gegenseitig ausschließen.</p>
             <div class="quota-columns" id="land-quotas">
               <div id="land-ranges" class="range-rules quota-table"></div>
             </div>
@@ -1203,6 +1228,18 @@
     <div id="expansion-info-rule-text"></div>
   </details>
 </aside>
+<dialog id="replacement-dialog" aria-labelledby="replacement-title">
+  <div class="row">
+    <h3 id="replacement-title"></h3>
+    <button id="replacement-close" type="button" class="secondary" data-en="Cancel">Abbrechen</button>
+  </div>
+  <div class="row">
+    <input id="replacement-search" type="search" autofocus placeholder="Name auf Deutsch oder Englisch" data-en-placeholder="German or English name" aria-label="Kartenname" data-en-aria-label="Card name">
+    <select id="replacement-expansion" aria-label="Erweiterung" data-en-aria-label="Expansion"></select>
+  </div>
+  <p id="replacement-status" class="muted" role="status"></p>
+  <div id="replacement-list"></div>
+</dialog>
 <script type="application/json" id="card-image-files">
 {"images":{"artisan":"card-images/illustrations/artisan-0face3c76fd5.png","bandit":"card-images/illustrations/bandit-bfce339dc8aa.png","bureaucrat":"card-images/illustrations/bureaucrat-e63088bc3e3e.png","cellar":"card-images/illustrations/cellar-88e290575c6a.png","chapel":"card-images/illustrations/chapel-82eb42719277.png","council_room":"card-images/illustrations/council_room-5842a0e3f245.png","festival":"card-images/illustrations/festival-28a4df294fe8.png","gardens":"card-images/illustrations/gardens-8d7318056255.png","harbinger":"card-images/illustrations/harbinger-addf102df370.png","laboratory":"card-images/illustrations/laboratory-d27fecc46066.png","library":"card-images/illustrations/library-744f59997c1c.png","market":"card-images/illustrations/market-464e3f882fd0.png","merchant":"card-images/illustrations/merchant-c2b91d702d6c.png","militia":"card-images/illustrations/militia-b285af1eeb1e.png","mine":"card-images/illustrations/mine-2f2dbf83a3fc.png","moat":"card-images/illustrations/moat-df3950c3368f.png","moneylender":"card-images/illustrations/moneylender-00df411fed60.png","poacher":"card-images/illustrations/poacher-c675025bca9c.png","remodel":"card-images/illustrations/remodel-3aaa9c8ef9ab.png","sentry":"card-images/illustrations/sentry-9c594c4a7c5a.png","smithy":"card-images/illustrations/smithy-c7590b75c0ab.png","throne_room":"card-images/illustrations/throne_room-d774b8397aed.png","vassal":"card-images/illustrations/vassal-7652837a69df.png","village":"card-images/illustrations/village-06bd7d782bc2.png","witch":"card-images/illustrations/witch-563bf138642c.png","workshop":"card-images/illustrations/workshop-02c2b9d2b6ec.png","abandoned_mine":"card-images/illustrations/abandoned_mine-e00b3845bb52.webp","abundance":"card-images/illustrations/abundance-486d8fd998e6.webp","acolyte":"card-images/illustrations/acolyte-13f6b56f3f8b.webp","acting_troupe":"card-images/illustrations/acting_troupe-41949c26cfae.webp","adventurer":"card-images/illustrations/adventurer-3241f32845ec.webp","advisor":"card-images/illustrations/advisor-84fbf01833b3.webp","alchemist":"card-images/illustrations/alchemist-74a45fa57047.webp","alley":"card-images/illustrations/alley-ddf8f921789f.webp","altar":"card-images/illustrations/altar-d23662723140.webp","amass":"card-images/illustrations/amass-8975b9b5d81a.webp","ambassador":"card-images/illustrations/ambassador-6c597f604a26.webp","amphora":"card-images/illustrations/amphora-cbda94a74f48.webp","amulet":"card-images/illustrations/amulet-8eccc11b551d.webp","animal_fair":"card-images/illustrations/animal_fair-0f294a73e818.webp","anvil":"card-images/illustrations/anvil-1baa990a6d85.webp","apothecary":"card-images/illustrations/apothecary-a7fa0781463b.webp","apprentice":"card-images/illustrations/apprentice-70b268503283.webp","approaching_army":"card-images/illustrations/approaching_army-9a89616e897d.webp","archer":"card-images/illustrations/archer-509edb6f1ac3.webp","architects_guild":"card-images/illustrations/architects_guild-3721c8fbebef.webp","archive":"card-images/illustrations/archive-866ce8f956de.webp","aristocrat":"card-images/illustrations/aristocrat-4984e24dcb5f.webp","armory":"card-images/illustrations/armory-a61511d85fd5.webp","artificer":"card-images/illustrations/artificer-14c804f08293.webp","artist":"card-images/illustrations/artist-1f3f8d9003c0.webp","asceticism":"card-images/illustrations/asceticism-128c7e688eef.webp","astrolabe":"card-images/illustrations/astrolabe-1582e66936df.webp","augurs":"card-images/illustrations/augurs-4d726efd2ce4.webp","avanto":"card-images/illustrations/avanto-58399567eb48.webp","avoid":"card-images/illustrations/avoid-6bbd6dd07140.webp","bag_of_gold":"card-images/illustrations/bag_of_gold-39c689b67112.webp","baker":"card-images/illustrations/baker-8ce50718577f.webp","band_of_misfits":"card-images/illustrations/band_of_misfits-e6fd29e8a7e9.webp","band_of_nomads":"card-images/illustrations/band_of_nomads-9328a7807543.webp","bandit_camp":"card-images/illustrations/bandit_camp-973d2bf74142.webp","bank":"card-images/illustrations/bank-139b2d971d6c.webp","barbarian":"card-images/illustrations/barbarian-b74e8dbd310f.webp","bard":"card-images/illustrations/bard-3772dc06f2bf.webp","barge":"card-images/illustrations/barge-cb4469bfd61c.webp","baron":"card-images/illustrations/baron-6b419a4fef17.webp","bat":"card-images/illustrations/bat-0b876b989361.webp","battle_plan":"card-images/illustrations/battle_plan-b73bcaaf178b.webp","bauble":"card-images/illustrations/bauble-42ff4ac8cc3c.webp","bazaar":"card-images/illustrations/bazaar-6d328cf8aeb5.webp","beggar":"card-images/illustrations/beggar-521d1866bce3.webp","berserker":"card-images/illustrations/berserker-416290e92868.webp","biding_time":"card-images/illustrations/biding_time-527f4414b79b.webp","bishop":"card-images/illustrations/bishop-a0e55576d3bb.webp","black_cat":"card-images/illustrations/black_cat-b86426cf5ce4.webp","black_market":"card-images/illustrations/black_market-8830914e4683.webp","blacksmith":"card-images/illustrations/blacksmith-27d457cf0e79.webp","blessed_village":"card-images/illustrations/blessed_village-3ce368b03f84.webp","blockade":"card-images/illustrations/blockade-da4e6c1f1a1e.webp","border_guard":"card-images/illustrations/border_guard-a626bb43bcb1.webp","border_village":"card-images/illustrations/border_village-86d4b72b6101.webp","bounty_hunter":"card-images/illustrations/bounty_hunter-2fe1c23b901b.webp","bridge":"card-images/illustrations/bridge-16c1ec2c1eca.webp","bridge_troll":"card-images/illustrations/bridge_troll-6a9cf2dcc44a.webp","broker":"card-images/illustrations/broker-389e04cff4a1.webp","bureaucracy":"card-images/illustrations/bureaucracy-688889355b0f.webp","buried_treasure":"card-images/illustrations/buried_treasure-3792d1c12c9b.webp","bury":"card-images/illustrations/bury-4fe072aebcee.webp","bustling_village":"card-images/illustrations/bustling_village-f6ebec684b61.webp","butcher":"card-images/illustrations/butcher-c5023f531465.webp","cabin_boy":"card-images/illustrations/cabin_boy-4f544246949b.webp","cache":"card-images/illustrations/cache-f6b8ec3043c8.webp","cage":"card-images/illustrations/cage-c9f10a92921b.webp","camel_train":"card-images/illustrations/camel_train-4153091d3ac0.webp","candlestick_maker":"card-images/illustrations/candlestick_maker-31f12d2f2826.webp","capital":"card-images/illustrations/capital-89814293dc78.webp","capital_city":"card-images/illustrations/capital_city-3785a063ee0a.webp","captain":"card-images/illustrations/captain-a25745554b67.webp","caravan":"card-images/illustrations/caravan-d8417a1b8168.webp","caravan_guard":"card-images/illustrations/caravan_guard-acadbeaefbfe.webp","cardinal":"card-images/illustrations/cardinal-a5f1f6712b44.webp","carnival":"card-images/illustrations/carnival-e4bfaf6a7c56.webp","carpenter":"card-images/illustrations/carpenter-2fa6d7f94d0a.webp","cartographer":"card-images/illustrations/cartographer-816776facf87.webp","castles":"card-images/illustrations/castles-be32eac976ce.webp","catapult":"card-images/illustrations/catapult-1dc483fcb841.webp","cauldron":"card-images/illustrations/cauldron-c523515dc8ef.webp","cave_dwellers":"card-images/illustrations/cave_dwellers-2b142ead715a.webp","cemetery":"card-images/illustrations/cemetery-dd3f0e931e4a.webp","champion":"card-images/illustrations/champion-dd99f6cb4814.webp","chancellor":"card-images/illustrations/chancellor-642660e3b685.webp","change":"card-images/illustrations/change-b3828db539fc.webp","chariot_race":"card-images/illustrations/chariot_race-d0b4cc296e08.webp","charlatan":"card-images/illustrations/charlatan-9fe0f6949d94.webp","charm":"card-images/illustrations/charm-cc864614035a.webp","cheap":"card-images/illustrations/cheap-6cec306f2395.webp","church":"card-images/illustrations/church-ad6f723f9d18.webp","circle_of_witches":"card-images/illustrations/circle_of_witches-f6c368c4977b.webp","city":"card-images/illustrations/city-c3a5395acab2.webp","city_quarter":"card-images/illustrations/city_quarter-c27ef5282d5f.webp","city_state":"card-images/illustrations/city_state-4c9bfaf992dd.webp","clashes":"card-images/illustrations/clashes-de134a75bb3e.webp","clerk":"card-images/illustrations/clerk-4c77023314d8.webp","coastal_haven":"card-images/illustrations/coastal_haven-3f959d904c8c.webp","cobbler":"card-images/illustrations/cobbler-972c6af0bde3.webp","collection":"card-images/illustrations/collection-13aa82d2aec5.webp","conclave":"card-images/illustrations/conclave-364ee01040dc.webp","conjurer":"card-images/illustrations/conjurer-75121c9dbe50.webp","conspirator":"card-images/illustrations/conspirator-6e94ad62140b.webp","continue":"card-images/illustrations/continue-2f021e363346.webp","contraband":"card-images/illustrations/contraband-72035abc05c6.webp","contract":"card-images/illustrations/contract-0b804a0892a3.webp","coppersmith":"card-images/illustrations/coppersmith-e5591c280c90.webp","coronet":"card-images/illustrations/coronet-b4e2380737e2.webp","corsair":"card-images/illustrations/corsair-2723e5dd021a.webp","counterfeit":"card-images/illustrations/counterfeit-2618ab21b34e.webp","counting_house":"card-images/illustrations/counting_house-42b4c5cc7ef4.webp","courier":"card-images/illustrations/courier-bddb6c86b0e7.webp","courser":"card-images/illustrations/courser-5a3ea480b6af.webp","courtier":"card-images/illustrations/courtier-33bc0bfbc61d.webp","courtyard":"card-images/illustrations/courtyard-4eb139312912.webp","coven":"card-images/illustrations/coven-a373f5b6a48d.webp","crafters_guild":"card-images/illustrations/crafters_guild-d79df9167e9d.webp","craftsman":"card-images/illustrations/craftsman-985a21f5db38.webp","credit":"card-images/illustrations/credit-a4892d0f98e7.webp","crew":"card-images/illustrations/crew-1618043d5b5a.webp","crossroads":"card-images/illustrations/crossroads-a88d054deae3.webp","crown":"card-images/illustrations/crown-3a16547b180b.webp","crucible":"card-images/illustrations/crucible-dc8e4246b550.webp","crumbling_castle":"card-images/illustrations/crumbling_castle-8b6376a53cf1.webp","crypt":"card-images/illustrations/crypt-e367cb052271.webp","crystal_ball":"card-images/illustrations/crystal_ball-1b373b652ae2.webp","cultist":"card-images/illustrations/cultist-86068391f802.webp","cursed":"card-images/illustrations/cursed-4184baa270d5.webp","cursed_gold":"card-images/illustrations/cursed_gold-fd3a6015bd45.webp","cursed_village":"card-images/illustrations/cursed_village-50cbe36e6f7d.webp","cutpurse":"card-images/illustrations/cutpurse-2f70736b1b40.webp","cutthroat":"card-images/illustrations/cutthroat-d165c2c53157.webp","daimyo":"card-images/illustrations/daimyo-97aa658c678c.webp","dame_anna":"card-images/illustrations/dame_anna-b8d40b1f3a0e.webp","dame_josephine":"card-images/illustrations/dame_josephine-e549e8109d6b.webp","dame_molly":"card-images/illustrations/dame_molly-ca80b2e20688.webp","dame_natalie":"card-images/illustrations/dame_natalie-40ce920c47a3.webp","dame_sylvia":"card-images/illustrations/dame_sylvia-1171d7b22d2b.webp","death_cart":"card-images/illustrations/death_cart-e65909da5779.webp","deliver":"card-images/illustrations/deliver-c97ed9f23140.webp","demesne":"card-images/illustrations/demesne-a94f3a6bc30b.webp","den_of_sin":"card-images/illustrations/den_of_sin-7a51e83f759d.webp","desert_guides":"card-images/illustrations/desert_guides-80e14d85b77e.webp","develop":"card-images/illustrations/develop-b425094badc6.webp","devils_workshop":"card-images/illustrations/devils_workshop-7cad06193c40.webp","diadem":"card-images/illustrations/diadem-0b54bbaaadb5.webp","diplomat":"card-images/illustrations/diplomat-ea5d5eafc232.webp","disciple":"card-images/illustrations/disciple-2e11f98ab505.webp","dismantle":"card-images/illustrations/dismantle-a8069055d48f.webp","displace":"card-images/illustrations/displace-2c5670db08f0.webp","distant_lands":"card-images/illustrations/distant_lands-fc283f92c37b.webp","distant_shore":"card-images/illustrations/distant_shore-94c3dd890ad5.webp","divine_wind":"card-images/illustrations/divine_wind-7f9b0c8e90cb.webp","doctor":"card-images/illustrations/doctor-1cf5e5ccdd55.webp","doubloons":"card-images/illustrations/doubloons-c46282a82885.webp","druid":"card-images/illustrations/druid-9fe5058eb9be.webp","ducat":"card-images/illustrations/ducat-d5ef2b1ddf85.webp","duchess":"card-images/illustrations/duchess-e10e35c7da1e.webp","duke":"card-images/illustrations/duke-3687e3729f6e.webp","dungeon":"card-images/illustrations/dungeon-b96073b48046.webp","duplicate":"card-images/illustrations/duplicate-9ac70c9a5714.webp","elder":"card-images/illustrations/elder-06e8f93a3d07.webp","embargo":"card-images/illustrations/embargo-fd3b60aca7c6.webp","embassy":"card-images/illustrations/embassy-a19abf450f43.webp","emissary":"card-images/illustrations/emissary-7fa793d7ad66.webp","emporium":"card-images/illustrations/emporium-ca536833067b.webp","encampment":"card-images/illustrations/encampment-e5c93afbef61.webp","enchantress":"card-images/illustrations/enchantress-bfb911f5d275.webp","endless_chalice":"card-images/illustrations/endless_chalice-e6971ff79645.webp","engineer":"card-images/illustrations/engineer-ee45611d3f6b.webp","enlarge":"card-images/illustrations/enlarge-b068715daadc.webp","enlightenment":"card-images/illustrations/enlightenment-ee4e241bbf1f.webp","envoy":"card-images/illustrations/envoy-d374be15a00e.webp","exorcist":"card-images/illustrations/exorcist-2b76b2ccafee.webp","expand":"card-images/illustrations/expand-d500502a885a.webp","experiment":"card-images/illustrations/experiment-d30dce64fae1.webp","explorer":"card-images/illustrations/explorer-ffd89ec516f0.webp","fairgrounds":"card-images/illustrations/fairgrounds-28b631c75a52.webp","faithful_hound":"card-images/illustrations/faithful_hound-e74a67748463.webp","familiar":"card-images/illustrations/familiar-3e76262411fb.webp","family_of_inventors":"card-images/illustrations/family_of_inventors-d68abced434c.webp","farm":"card-images/illustrations/farm-3661a48ca814.webp","farmers_market":"card-images/illustrations/farmers_market-2c80d6bb9532.webp","farmhands":"card-images/illustrations/farmhands-b6af0382020f.webp","farmland":"card-images/illustrations/farmland-5af78b121150.webp","farrier":"card-images/illustrations/farrier-a82b5f248018.webp","fated":"card-images/illustrations/fated-3e842944b52f.webp","fawning":"card-images/illustrations/fawning-01f1d3daeac0.webp","feast":"card-images/illustrations/feast-91cab600716e.webp","fellowship_of_scribes":"card-images/illustrations/fellowship_of_scribes-732b3aed2eaa.webp","feodum":"card-images/illustrations/feodum-ddee280abeac.webp","ferryman":"card-images/illustrations/ferryman-1d60b8bf5a21.webp","figurehead":"card-images/illustrations/figurehead-09b89bd1b404.webp","figurine":"card-images/illustrations/figurine-0fbb16c08b67.webp","first_mate":"card-images/illustrations/first_mate-c0c231a6b63f.webp","fisherman":"card-images/illustrations/fisherman-3d0a57afd12a.webp","fishing_village":"card-images/illustrations/fishing_village-73273b638695.webp","fishmonger":"card-images/illustrations/fishmonger-b3dc93fdcfa0.webp","flag":"card-images/illustrations/flag-bf7eebdfa844.webp","flag_bearer":"card-images/illustrations/flag_bearer-174f5a0a58a5.webp","flagship":"card-images/illustrations/flagship-6e20d8655532.webp","flourishing_trade":"card-images/illustrations/flourishing_trade-fb356b0457d5.webp","followers":"card-images/illustrations/followers-19fd0196000a.webp","fool":"card-images/illustrations/fool-f8fe9f7fd8b8.webp","fools_gold":"card-images/illustrations/fools_gold-1734fcbbb516.webp","footpad":"card-images/illustrations/footpad-6de12a975d37.webp","forager":"card-images/illustrations/forager-b45283d38f76.webp","foray":"card-images/illustrations/foray-78807aafad2c.webp","foresight":"card-images/illustrations/foresight-6f417810e0fa.webp","forest_dwellers":"card-images/illustrations/forest_dwellers-a7fd5f650b9b.webp","forge":"card-images/illustrations/forge-81306c18ae4c.webp","fortress":"card-images/illustrations/fortress-a829fac0864f.webp","forts":"card-images/illustrations/forts-985805461a33.webp","fortune":"card-images/illustrations/fortune-e846c961547c.webp","fortune_hunter":"card-images/illustrations/fortune_hunter-dce58d8b48ec.webp","fortune_teller":"card-images/illustrations/fortune_teller-3e70359803eb.webp","friendly":"card-images/illustrations/friendly-39497bee6508.webp","frigate":"card-images/illustrations/frigate-ec00c67677d0.webp","fugitive":"card-images/illustrations/fugitive-1a13103ea85c.webp","galleria":"card-images/illustrations/galleria-c2f4d55f576f.webp","gang_of_pickpockets":"card-images/illustrations/gang_of_pickpockets-311d3cf1d0b6.webp","garrison":"card-images/illustrations/garrison-1605472a6fb5.webp","gatekeeper":"card-images/illustrations/gatekeeper-fb9789474a17.webp","gather":"card-images/illustrations/gather-64d471f27f9a.webp","gear":"card-images/illustrations/gear-ab227ba19648.webp","ghost":"card-images/illustrations/ghost-42722d26ad1c.webp","ghost_ship":"card-images/illustrations/ghost_ship-18a918a2ff93.webp","ghost_town":"card-images/illustrations/ghost_town-887dc05f4373.webp","giant":"card-images/illustrations/giant-d7e4a6821fb1.webp","gladiator":"card-images/illustrations/gladiator-387444a9dc12.webp","goat":"card-images/illustrations/goat-a65612f0e8c3.webp","gold":"card-images/illustrations/gold-e228dff1e6a1.webp","gold_mine":"card-images/illustrations/gold_mine-27f3725cefab.webp","golem":"card-images/illustrations/golem-da82080fc91e.webp","gondola":"card-images/illustrations/gondola-6ba7b7b3a84d.webp","good_harvest":"card-images/illustrations/good_harvest-c4992d14e31b.webp","goons":"card-images/illustrations/goons-1845105a042b.webp","governor":"card-images/illustrations/governor-965988bc4186.webp","grand_castle":"card-images/illustrations/grand_castle-5b2258ff1aaa.webp","grand_market":"card-images/illustrations/grand_market-9292f3374cb3.webp","graverobber":"card-images/illustrations/graverobber-162936d92e5a.webp","great_hall":"card-images/illustrations/great_hall-20b09023f561.webp","great_leader":"card-images/illustrations/great_leader-5a1a26f23318.webp","groom":"card-images/illustrations/groom-d7ab35ec858e.webp","grotto":"card-images/illustrations/grotto-5044c8a6b75d.webp","groundskeeper":"card-images/illustrations/groundskeeper-b5a189eea1be.webp","growth":"card-images/illustrations/growth-2fbb5d39a154.webp","guard_dog":"card-images/illustrations/guard_dog-17cc494f8a0a.webp","guardian":"card-images/illustrations/guardian-6df581bdf4bd.webp","guide":"card-images/illustrations/guide-0aa009a291ba.webp","guildmaster":"card-images/illustrations/guildmaster-016579b63b48.webp","hamlet":"card-images/illustrations/hamlet-289e629cbb0e.webp","hammer":"card-images/illustrations/hammer-c221ed3439ec.webp","harbor_village":"card-images/illustrations/harbor_village-8f90766e2851.webp","harsh_winter":"card-images/illustrations/harsh_winter-e5f7df4a064e.webp","harvest":"card-images/illustrations/harvest-f236e7d4b2e3.webp","hasty":"card-images/illustrations/hasty-15bedee86c47.webp","haunted_castle":"card-images/illustrations/haunted_castle-32a349fa35a0.webp","haunted_mirror":"card-images/illustrations/haunted_mirror-b9deb4a2479a.webp","haunted_woods":"card-images/illustrations/haunted_woods-f2980dabcd31.webp","haven":"card-images/illustrations/haven-27fa895e8360.webp","herald":"card-images/illustrations/herald-cfbf05414a7f.webp","herb_gatherer":"card-images/illustrations/herb_gatherer-45fdd7a55919.webp","herbalist":"card-images/illustrations/herbalist-6a2aca4bd8a6.webp","hermit":"card-images/illustrations/hermit-9a117bae9c67.webp","hero":"card-images/illustrations/hero-92417625f90c.webp","hideout":"card-images/illustrations/hideout-f09f0be98833.webp","highway":"card-images/illustrations/highway-9c2c4b1eefc3.webp","highwayman":"card-images/illustrations/highwayman-491ee36ce86a.webp","hill_fort":"card-images/illustrations/hill_fort-8c16a54c2946.webp","hireling":"card-images/illustrations/hireling-ae1e46e500f3.webp","hoard":"card-images/illustrations/hoard-42e3cb5676cf.webp","horn":"card-images/illustrations/horn-904cd8874b6e.webp","horn_of_plenty":"card-images/illustrations/horn_of_plenty-c399fc0829c1.webp","horse":"card-images/illustrations/horse-002b44f5554e.webp","horse_traders":"card-images/illustrations/horse_traders-600ae9743bcf.webp","housecarl":"card-images/illustrations/housecarl-1a5111643d5f.webp","hovel":"card-images/illustrations/hovel-b25f1871411f.webp","huge_turnip":"card-images/illustrations/huge_turnip-ed28a79c8bb0.webp","humble_castle":"card-images/illustrations/humble_castle-32d566d787d4.webp","hunter":"card-images/illustrations/hunter-19119f4a528f.webp","hunting_grounds":"card-images/illustrations/hunting_grounds-435e0ac693e5.webp","hunting_lodge":"card-images/illustrations/hunting_lodge-e9b16b1a65ce.webp","idol":"card-images/illustrations/idol-cd8ff9a8c9fb.webp","ill_gotten_gains":"card-images/illustrations/ill_gotten_gains-186294cf4d36.webp","imp":"card-images/illustrations/imp-7afef972799c.webp","imperial_envoy":"card-images/illustrations/imperial_envoy-4099219635f4.webp","importer":"card-images/illustrations/importer-a1ea40dbae90.webp","improve":"card-images/illustrations/improve-b030f9a8cf8f.webp","infirmary":"card-images/illustrations/infirmary-65f13f39e165.webp","inherited":"card-images/illustrations/inherited-57141abbfa2e.webp","inn":"card-images/illustrations/inn-dacc4195e8fd.webp","innkeeper":"card-images/illustrations/innkeeper-0fbb00d780d9.webp","insignia":"card-images/illustrations/insignia-1656dbb10726.webp","inspiring":"card-images/illustrations/inspiring-dec3786234f1.webp","invasion":"card-images/illustrations/invasion-48c6d4c53340.webp","inventor":"card-images/illustrations/inventor-80a8d398424b.webp","investment":"card-images/illustrations/investment-54e55db71183.webp","ironmonger":"card-images/illustrations/ironmonger-055321a08053.webp","ironworks":"card-images/illustrations/ironworks-c7cf2e3199f9.webp","island":"card-images/illustrations/island-d71b828a7f19.webp","island_folk":"card-images/illustrations/island_folk-38542d0fef19.webp","jack_of_all_trades":"card-images/illustrations/jack_of_all_trades-3ece3d833142.webp","jester":"card-images/illustrations/jester-5fff98a52a6f.webp","jewelled_egg":"card-images/illustrations/jewelled_egg-19fc625dd42c.webp","jewels":"card-images/illustrations/jewels-569a9641b283.webp","journey":"card-images/illustrations/journey-75d3d28d8213.webp","journeyman":"card-images/illustrations/journeyman-9bb3c816b418.webp","joust":"card-images/illustrations/joust-4684b11bd774.webp","junk_dealer":"card-images/illustrations/junk_dealer-b9b7a8d2013e.webp","key":"card-images/illustrations/key-0e6c6e02e355.webp","kiln":"card-images/illustrations/kiln-56d35940c47b.webp","kind_emperor":"card-images/illustrations/kind_emperor-c03f4b36c7af.webp","kings_cache":"card-images/illustrations/kings_cache-960bb5254fbe.webp","kings_castle":"card-images/illustrations/kings_castle-e2eba2b91eea.webp","kings_court":"card-images/illustrations/kings_court-6300a295d550.webp","kintsugi":"card-images/illustrations/kintsugi-6d475000daf9.webp","kitsune":"card-images/illustrations/kitsune-b0a92a1355de.webp","knights":"card-images/illustrations/knights-af0b90dc4efb.webp","lackeys":"card-images/illustrations/lackeys-5bcf66b141a3.webp","landing_party":"card-images/illustrations/landing_party-8c8a84a3827c.webp","lantern":"card-images/illustrations/lantern-599937306b6b.webp","launch":"card-images/illustrations/launch-da2287d8410e.webp","league_of_bankers":"card-images/illustrations/league_of_bankers-f546363be3e3.webp","league_of_shopkeepers":"card-images/illustrations/league_of_shopkeepers-1302859fec0a.webp","legionary":"card-images/illustrations/legionary-dd52707e1789.webp","leprechaun":"card-images/illustrations/leprechaun-4331285d8a85.webp","lich":"card-images/illustrations/lich-12d849795767.webp","lighthouse":"card-images/illustrations/lighthouse-7ff9e96f6793.webp","litter":"card-images/illustrations/litter-3d0c7e3faf41.webp","livery":"card-images/illustrations/livery-76fe98a5e22d.webp","loan":"card-images/illustrations/loan-3dc67b759434.webp","longship":"card-images/illustrations/longship-823f510b9779.webp","lookout":"card-images/illustrations/lookout-59efd508adec.webp","looting":"card-images/illustrations/looting-9ee666413f06.webp","lost_city":"card-images/illustrations/lost_city-3527a0e1b4ca.webp","lucky_coin":"card-images/illustrations/lucky_coin-261f62a61f30.webp","lurker":"card-images/illustrations/lurker-ff8841d3c8b7.webp","madman":"card-images/illustrations/madman-acbf92dca043.webp","maelstrom":"card-images/illustrations/maelstrom-59595e225691.webp","magnate":"card-images/illustrations/magnate-5cd1fa009aea.webp","magpie":"card-images/illustrations/magpie-cc34475fb7a0.webp","mandarin":"card-images/illustrations/mandarin-37f2db76c5cd.webp","mapmaker":"card-images/illustrations/mapmaker-3aed5b1e09fc.webp","marauder":"card-images/illustrations/marauder-bc9cea34642a.webp","marchland":"card-images/illustrations/marchland-29e6b5f0b17f.webp","margrave":"card-images/illustrations/margrave-48a052fdcb13.webp","market_square":"card-images/illustrations/market_square-183c7d30a3cb.webp","market_towns":"card-images/illustrations/market_towns-8a0e0337e284.webp","maroon":"card-images/illustrations/maroon-55ec90caaae1.webp","marquis":"card-images/illustrations/marquis-fdb40a9cdfe1.webp","masquerade":"card-images/illustrations/masquerade-31d883b54775.webp","mastermind":"card-images/illustrations/mastermind-6fc2c48095d7.webp","masterpiece":"card-images/illustrations/masterpiece-7cdef8dd7713.webp","menagerie":"card-images/illustrations/menagerie-4168b9792216.webp","mercenary":"card-images/illustrations/mercenary-8c6105e87542.webp","merchant_camp":"card-images/illustrations/merchant_camp-61aadf156b03.webp","merchant_guild":"card-images/illustrations/merchant_guild-d8e226900fa7.webp","merchant_ship":"card-images/illustrations/merchant_ship-af5a21a61582.webp","messenger":"card-images/illustrations/messenger-e208594d3edc.webp","mill":"card-images/illustrations/mill-7812abadc7f9.webp","miller":"card-images/illustrations/miller-ccd65c58abc0.webp","mining_road":"card-images/illustrations/mining_road-3b2b9761ecfb.webp","mining_village":"card-images/illustrations/mining_village-106917b37540.webp","minion":"card-images/illustrations/minion-f5dc6ceedcf8.webp","mint":"card-images/illustrations/mint-663f3db73a46.webp","mirror":"card-images/illustrations/mirror-6ba81a4e9670.webp","miser":"card-images/illustrations/miser-aa349343da7b.webp","modify":"card-images/illustrations/modify-5de890a82ffa.webp","monastery":"card-images/illustrations/monastery-0192e94caf6c.webp","monkey":"card-images/illustrations/monkey-1df5b951fbd8.webp","monument":"card-images/illustrations/monument-fef02e2d34db.webp","mountain_folk":"card-images/illustrations/mountain_folk-a40f0a2cd63b.webp","mountain_shrine":"card-images/illustrations/mountain_shrine-f589d5586b86.webp","mountain_village":"card-images/illustrations/mountain_village-2e2e83409a45.webp","mountebank":"card-images/illustrations/mountebank-46487778453c.webp","mystic":"card-images/illustrations/mystic-369a8eeb71c2.webp","native_village":"card-images/illustrations/native_village-bda6c9179076.webp","navigator":"card-images/illustrations/navigator-f341d18719d6.webp","nearby":"card-images/illustrations/nearby-8f737fac3338.webp","necromancer":"card-images/illustrations/necromancer-478500743684.webp","necropolis":"card-images/illustrations/necropolis-d59e4563c4fa.webp","night_watchman":"card-images/illustrations/night_watchman-3510d848e609.webp","ninja":"card-images/illustrations/ninja-3d4c12000012.webp","nobles":"card-images/illustrations/nobles-cae733d40d20.webp","nomad_camp":"card-images/illustrations/nomad_camp-5a9ebde8c642.webp","nomads":"card-images/illustrations/nomads-28256f8277a9.webp","oasis":"card-images/illustrations/oasis-a5b4c3292bd4.webp","odysseys":"card-images/illustrations/odysseys-107ed1e05357.webp","old_map":"card-images/illustrations/old_map-4f21e2fd16f2.webp","old_witch":"card-images/illustrations/old_witch-6a6bd58bb436.webp","opulent_castle":"card-images/illustrations/opulent_castle-3d81dc4ab44f.webp","oracle":"card-images/illustrations/oracle-f173a9ccf387.webp","orb":"card-images/illustrations/orb-eca5819ea5fc.webp","order_of_astrologers":"card-images/illustrations/order_of_astrologers-4f68ab36da29.webp","order_of_masons":"card-images/illustrations/order_of_masons-e58cbeeceb8e.webp","outpost":"card-images/illustrations/outpost-fd4eab7c35e0.webp","overgrown_estate":"card-images/illustrations/overgrown_estate-38a66e616330.webp","overlord":"card-images/illustrations/overlord-1004fe499a2f.webp","paddock":"card-images/illustrations/paddock-26edb18a85c5.webp","page":"card-images/illustrations/page-2ecc164ef08e.webp","panic":"card-images/illustrations/panic-6facf28b29d4.webp","pasture":"card-images/illustrations/pasture-1b73ece1c157.webp","patient":"card-images/illustrations/patient-f782f9efab52.webp","patrician":"card-images/illustrations/patrician-c822dc660d86.webp","patrol":"card-images/illustrations/patrol-7b4253a9c831.webp","patron":"card-images/illustrations/patron-a314a83d2a4a.webp","pawn":"card-images/illustrations/pawn-6edd4b6bc3ff.webp","peaceful_cult":"card-images/illustrations/peaceful_cult-b58673d56426.webp","pearl_diver":"card-images/illustrations/pearl_diver-349091bfedd7.webp","peasant":"card-images/illustrations/peasant-5090ae2f92bc.webp","peddler":"card-images/illustrations/peddler-af1af192b73e.webp","pendant":"card-images/illustrations/pendant-7975c786db50.webp","peril":"card-images/illustrations/peril-1bade4579966.webp","philosophers_stone":"card-images/illustrations/philosophers_stone-b86fc2c50139.webp","pickaxe":"card-images/illustrations/pickaxe-ed1ebe72b796.webp","pilgrim":"card-images/illustrations/pilgrim-674d12583541.webp","pillage":"card-images/illustrations/pillage-1d7b96d16f64.webp","pious":"card-images/illustrations/pious-acbea61394ed.webp","pirate":"card-images/illustrations/pirate-dd1070c4b837.webp","pirate_ship":"card-images/illustrations/pirate_ship-a14b96a14064.webp","pixie":"card-images/illustrations/pixie-39d417760826.webp","plateau_shepherds":"card-images/illustrations/plateau_shepherds-51abef10a2c7.webp","plaza":"card-images/illustrations/plaza-24817ab6412b.webp","plunder":"card-images/illustrations/plunder-eb65e60ef0a5.webp","poet":"card-images/illustrations/poet-b828ef758a89.webp","pooka":"card-images/illustrations/pooka-56a8afe905a7.webp","poor_house":"card-images/illustrations/poor_house-f838be525a6a.webp","port":"card-images/illustrations/port-89beff1576bd.webp","possession":"card-images/illustrations/possession-dd4400429c75.webp","pouch":"card-images/illustrations/pouch-48232058e54a.webp","practice":"card-images/illustrations/practice-8f644fe92f25.webp","prepare":"card-images/illustrations/prepare-c564d423d144.webp","priest":"card-images/illustrations/priest-4893d7706cab.webp","prince":"card-images/illustrations/prince-f50ebd5003f8.webp","princess":"card-images/illustrations/princess-f51a01d4e14a.webp","prize_goat":"card-images/illustrations/prize_goat-64838c4f9679.webp","procession":"card-images/illustrations/procession-b315c10c91b5.webp","progress":"card-images/illustrations/progress-dca5b67b1d8b.webp","prosper":"card-images/illustrations/prosper-42674bc99766.webp","province":"card-images/illustrations/province-6180764546b9.webp","puzzle_box":"card-images/illustrations/puzzle_box-21f9573afb20.webp","quarry":"card-images/illustrations/quarry-732937b7fb05.webp","quartermaster":"card-images/illustrations/quartermaster-2a450d4f3105.webp","rabble":"card-images/illustrations/rabble-7d2ebe9346e3.webp","raider":"card-images/illustrations/raider-fd04da3a2818.webp","ranger":"card-images/illustrations/ranger-d3487fe5ca9f.webp","rapid_expansion":"card-images/illustrations/rapid_expansion-1297b34af535.webp","ratcatcher":"card-images/illustrations/ratcatcher-770082afde49.webp","rats":"card-images/illustrations/rats-61823545b140.webp","raze":"card-images/illustrations/raze-b50c616fef0e.webp","rebuild":"card-images/illustrations/rebuild-02352c4d3e26.webp","receive_tribute":"card-images/illustrations/receive_tribute-7afe7e190e2f.webp","reckless":"card-images/illustrations/reckless-44bf06ae6415.webp","recruiter":"card-images/illustrations/recruiter-55e9cf921b63.webp","relic":"card-images/illustrations/relic-b67473a39261.webp","remake":"card-images/illustrations/remake-013694f53372.webp","renown":"card-images/illustrations/renown-1758cf8c193c.webp","replace":"card-images/illustrations/replace-68d785bb1ab0.webp","research":"card-images/illustrations/research-74225c186b01.webp","rice":"card-images/illustrations/rice-920079e526d6.webp","rice_broker":"card-images/illustrations/rice_broker-174af7f73bea.webp","rich":"card-images/illustrations/rich-a4b45e29f783.webp","river_shrine":"card-images/illustrations/river_shrine-9efce3f163ca.webp","riverboat":"card-images/illustrations/riverboat-b8ad931d5154.webp","rocks":"card-images/illustrations/rocks-596e42a9e789.webp","rogue":"card-images/illustrations/rogue-f2c41667d069.webp","ronin":"card-images/illustrations/ronin-724f5aeea048.webp","root_cellar":"card-images/illustrations/root_cellar-8a34f762a300.webp","rope":"card-images/illustrations/rope-273cc4e7dbe5.webp","royal_carriage":"card-images/illustrations/royal_carriage-89fb7bb85f99.webp","royal_galley":"card-images/illustrations/royal_galley-021b1fb59007.webp","royal_seal":"card-images/illustrations/royal_seal-95c896570538.webp","ruined_library":"card-images/illustrations/ruined_library-6b1b9c008c86.webp","ruined_market":"card-images/illustrations/ruined_market-67359880d69f.webp","ruined_village":"card-images/illustrations/ruined_village-9eac812d31ee.webp","rush":"card-images/illustrations/rush-780bc48c9f89.webp","rustic_village":"card-images/illustrations/rustic_village-16d74e3a5024.webp","saboteur":"card-images/illustrations/saboteur-7d8ea200f1d4.webp","sack_of_loot":"card-images/illustrations/sack_of_loot-f66e6c3ee60e.webp","sacred_grove":"card-images/illustrations/sacred_grove-d607580a780c.webp","sacrifice":"card-images/illustrations/sacrifice-d6fc3a31675f.webp","sage":"card-images/illustrations/sage-5e84629acbeb.webp","sailor":"card-images/illustrations/sailor-8875c1436cf4.webp","salvager":"card-images/illustrations/salvager-d7dd14bd1fa7.webp","samurai":"card-images/illustrations/samurai-d87f28a8b4fe.webp","sanctuary":"card-images/illustrations/sanctuary-a3942dc4a5b9.webp","sauna":"card-images/illustrations/sauna-1eb15286df18.webp","scavenger":"card-images/illustrations/scavenger-69a02428f67b.webp","scepter":"card-images/illustrations/scepter-44761565507b.webp","scheme":"card-images/illustrations/scheme-a30f2e874511.webp","scholar":"card-images/illustrations/scholar-34faa2856ec0.webp","scout":"card-images/illustrations/scout-67af951e25aa.webp","scrap":"card-images/illustrations/scrap-6fbc5b26e9ad.webp","scrounge":"card-images/illustrations/scrounge-525eeaa5abfb.webp","scrying_pool":"card-images/illustrations/scrying_pool-331afad3e4cc.webp","sculptor":"card-images/illustrations/sculptor-9e10fa1dd0d3.webp","sea_chart":"card-images/illustrations/sea_chart-6ed6efb2c23f.webp","sea_hag":"card-images/illustrations/sea_hag-912379d3b202.webp","sea_trade":"card-images/illustrations/sea_trade-f48066db42e1.webp","sea_witch":"card-images/illustrations/sea_witch-ab09ce79089f.webp","search":"card-images/illustrations/search-b8ea41d14ed1.webp","secluded_shrine":"card-images/illustrations/secluded_shrine-10fb66ed4e5f.webp","secret_cave":"card-images/illustrations/secret_cave-ddd7fae6e1ef.webp","secret_chamber":"card-images/illustrations/secret_chamber-573b11a21395.webp","secret_passage":"card-images/illustrations/secret_passage-b9d2c6292c67.webp","seer":"card-images/illustrations/seer-44cf282efc72.webp","sentinel":"card-images/illustrations/sentinel-af085277b876.webp","settlers":"card-images/illustrations/settlers-9e9e62a9d8ad.webp","sextant":"card-images/illustrations/sextant-935221c2b16a.webp","shaman":"card-images/illustrations/shaman-68c904aa6deb.webp","shanty_town":"card-images/illustrations/shanty_town-d65ec04738c6.webp","sheepdog":"card-images/illustrations/sheepdog-6ee97e11f585.webp","shepherd":"card-images/illustrations/shepherd-23fae27daae1.webp","shield":"card-images/illustrations/shield-955f40281d78.webp","shop":"card-images/illustrations/shop-bf9ec0263ef9.webp","shy":"card-images/illustrations/shy-2532b2320557.webp","sibyl":"card-images/illustrations/sibyl-d2aa6174bdbc.webp","sickness":"card-images/illustrations/sickness-1db454a6f340.webp","silk_merchant":"card-images/illustrations/silk_merchant-eac44863d1cd.webp","silk_road":"card-images/illustrations/silk_road-6a488120e5d7.webp","silver":"card-images/illustrations/silver-7516189ba240.webp","silver_mine":"card-images/illustrations/silver_mine-cd0381142de0.webp","sir_bailey":"card-images/illustrations/sir_bailey-4e035b1db5bb.webp","sir_destry":"card-images/illustrations/sir_destry-8f6bbc5eaff4.webp","sir_martin":"card-images/illustrations/sir_martin-bf0de618b700.webp","sir_michael":"card-images/illustrations/sir_michael-ba66fd5d15d0.webp","sir_vander":"card-images/illustrations/sir_vander-d44564da16f4.webp","siren":"card-images/illustrations/siren-28be434fa5d4.webp","skirmisher":"card-images/illustrations/skirmisher-5e56becbc051.webp","skulk":"card-images/illustrations/skulk-556ab9c1e6f5.webp","sleigh":"card-images/illustrations/sleigh-9ed22b52132d.webp","small_castle":"card-images/illustrations/small_castle-089d6b1d1c65.webp","smugglers":"card-images/illustrations/smugglers-f7af86f6084b.webp","snake_witch":"card-images/illustrations/snake_witch-82701283e324.webp","snowy_village":"card-images/illustrations/snowy_village-fc6bb4362037.webp","soldier":"card-images/illustrations/soldier-06e9d1a65fd3.webp","soothsayer":"card-images/illustrations/soothsayer-16218b5a1cd3.webp","sorcerer":"card-images/illustrations/sorcerer-566f9d16d255.webp","sorceress":"card-images/illustrations/sorceress-5b19ae2bb7ea.webp","souk":"card-images/illustrations/souk-6f20dbb58e72.webp","specialist":"card-images/illustrations/specialist-bab15499911f.webp","spell_scroll":"card-images/illustrations/spell_scroll-96718f6a8434.webp","spice_merchant":"card-images/illustrations/spice_merchant-4c13eed1b6cc.webp","spoils":"card-images/illustrations/spoils-99cf4b3c4e53.webp","sprawling_castle":"card-images/illustrations/sprawling_castle-40a87e67abda.webp","spy":"card-images/illustrations/spy-d6b788401ce1.webp","squire":"card-images/illustrations/squire-08761816d1c4.webp","stables":"card-images/illustrations/stables-6b64b36dcd67.webp","staff":"card-images/illustrations/staff-62e1a4c053d8.webp","stash":"card-images/illustrations/stash-c9eae194b1d2.webp","steward":"card-images/illustrations/steward-b350658cc0ab.webp","stockpile":"card-images/illustrations/stockpile-dc49b5ca4e43.webp","stonemason":"card-images/illustrations/stonemason-7451be3837b0.webp","storeroom":"card-images/illustrations/storeroom-9b3edea74de3.webp","storyteller":"card-images/illustrations/storyteller-cc69bb84c898.webp","stowaway":"card-images/illustrations/stowaway-cb07ee7a166d.webp","stronghold":"card-images/illustrations/stronghold-48ab501a96d2.webp","student":"card-images/illustrations/student-c29371786c8c.webp","summon":"card-images/illustrations/summon-38bc27a1133f.webp","sunken_treasure":"card-images/illustrations/sunken_treasure-bf175473638c.webp","supplies":"card-images/illustrations/supplies-7774d6ceac86.webp","survivors":"card-images/illustrations/survivors-86019b1e241d.webp","swamp_hag":"card-images/illustrations/swamp_hag-db5ea40c0e3b.webp","swamp_shacks":"card-images/illustrations/swamp_shacks-5c8d1206d2db.webp","swap":"card-images/illustrations/swap-f425cb8028eb.webp","swashbuckler":"card-images/illustrations/swashbuckler-4005e7eb0ab4.webp","swindler":"card-images/illustrations/swindler-58bace689bcb.webp","sword":"card-images/illustrations/sword-c9991eecbc69.webp","sycophant":"card-images/illustrations/sycophant-0444c42ae80e.webp","tactician":"card-images/illustrations/tactician-6ecf52c64c74.webp","talisman":"card-images/illustrations/talisman-1cac81e10bd3.webp","tanuki":"card-images/illustrations/tanuki-a3555cbe5dae.webp","taskmaster":"card-images/illustrations/taskmaster-72894706e2c3.webp","taxman":"card-images/illustrations/taxman-365b7e127c44.webp","tea_house":"card-images/illustrations/tea_house-c5723d3e8098.webp","teacher":"card-images/illustrations/teacher-975137dd4793.webp","temple":"card-images/illustrations/temple-5f62918d3822.webp","tent":"card-images/illustrations/tent-d33fa1376f50.webp","territory":"card-images/illustrations/territory-b0a59abd55a4.webp","thief":"card-images/illustrations/thief-294c3bfa959c.webp","tiara":"card-images/illustrations/tiara-a0e5e380aad4.webp","tide_pools":"card-images/illustrations/tide_pools-f111521ffbf1.webp","tireless":"card-images/illustrations/tireless-b8f1fd1dc35f.webp","tools":"card-images/illustrations/tools-a395c2e9d0ee.webp","tormentor":"card-images/illustrations/tormentor-fb0149b31c0e.webp","torturer":"card-images/illustrations/torturer-b047a7f86096.webp","tournament":"card-images/illustrations/tournament-fda189fd4b39.webp","town":"card-images/illustrations/town-51a7a6b8ad69.webp","town_crier":"card-images/illustrations/town_crier-f9c495a3cdfd.webp","townsfolk":"card-images/illustrations/townsfolk-210ade04eaae.webp","tracker":"card-images/illustrations/tracker-46c33ac8d2b5.webp","trade_route":"card-images/illustrations/trade_route-c8a7fb34fd6c.webp","trader":"card-images/illustrations/trader-58b39f923270.webp","trading_post":"card-images/illustrations/trading_post-137603d7ec53.webp","tragic_hero":"card-images/illustrations/tragic_hero-3eb2020bc4f2.webp","trail":"card-images/illustrations/trail-5f3e351c8f50.webp","transmogrify":"card-images/illustrations/transmogrify-a9af0e8f77b1.webp","transmute":"card-images/illustrations/transmute-3c2e520d5af1.webp","trappers_lodge":"card-images/illustrations/trappers_lodge-4efea014c50a.webp","treasure_chest":"card-images/illustrations/treasure_chest-3631d5b7b197.webp","treasure_hunter":"card-images/illustrations/treasure_hunter-f8de1ba8659a.webp","treasure_map":"card-images/illustrations/treasure_map-6f3b99f50684.webp","treasure_trove":"card-images/illustrations/treasure_trove-586390cb3b95.webp","treasurer":"card-images/illustrations/treasurer-603d1bf55403.webp","treasury":"card-images/illustrations/treasury-20b0ee9a8ead.webp","tribute":"card-images/illustrations/tribute-50151733d595.webp","trickster":"card-images/illustrations/trickster-5c6aac16d7b5.webp","trusty_steed":"card-images/illustrations/trusty_steed-685cc9a41414.webp","tunnel":"card-images/illustrations/tunnel-6b7c636530df.webp","underling":"card-images/illustrations/underling-5fd5c86db7ba.webp","university":"card-images/illustrations/university-00164cad9f9d.webp","upgrade":"card-images/illustrations/upgrade-a1ba755d884f.webp","urchin":"card-images/illustrations/urchin-d2a57bfb5747.webp","vagrant":"card-images/illustrations/vagrant-d4c086ba3696.webp","vampire":"card-images/illustrations/vampire-2373bd8802ef.webp","vault":"card-images/illustrations/vault-8068739cd41f.webp","venture":"card-images/illustrations/venture-7bceb01f44c6.webp","villa":"card-images/illustrations/villa-83d8573e0866.webp","village_green":"card-images/illustrations/village_green-e6ebd91ce6e7.webp","villain":"card-images/illustrations/villain-7accd51ae180.webp","vineyard":"card-images/illustrations/vineyard-9dd4d35a9190.webp","voyage":"card-images/illustrations/voyage-70bbe2de4e60.webp","walled_village":"card-images/illustrations/walled_village-1b7a733abaca.webp","wandering_minstrel":"card-images/illustrations/wandering_minstrel-28f3b962c4da.webp","war_chest":"card-images/illustrations/war_chest-781bb9ab6264.webp","warehouse":"card-images/illustrations/warehouse-ff6b7cca9f1d.webp","warlord":"card-images/illustrations/warlord-49b461c992d3.webp","warrior":"card-images/illustrations/warrior-efe4ea65d925.webp","watchtower":"card-images/illustrations/watchtower-93aba0f2a874.webp","wayfarer":"card-images/illustrations/wayfarer-98f7cbcbfcbf.webp","wealthy_village":"card-images/illustrations/wealthy_village-5aa79d35fb09.webp","weaver":"card-images/illustrations/weaver-a5d0e0dfe1fd.webp","werewolf":"card-images/illustrations/werewolf-bc4e26c78d81.webp","wharf":"card-images/illustrations/wharf-8c7f425ef126.webp","wheelwright":"card-images/illustrations/wheelwright-5cbc07fef918.webp","wild_hunt":"card-images/illustrations/wild_hunt-feadb02df82d.webp","will_o_wisp":"card-images/illustrations/will_o_wisp-897403b6fe6d.webp","wine_merchant":"card-images/illustrations/wine_merchant-4acc14c940ea.webp","wish":"card-images/illustrations/wish-4f96104b1ee6.webp","wishing_well":"card-images/illustrations/wishing_well-fe243639679b.webp","witchs_hut":"card-images/illustrations/witchs_hut-91f4a6c389c3.webp","wizards":"card-images/illustrations/wizards-1cf8ec8fd2e4.webp","woodcutter":"card-images/illustrations/woodcutter-e34546c8662b.webp","woodworkers_guild":"card-images/illustrations/woodworkers_guild-a14691c519ab.webp","workers_village":"card-images/illustrations/workers_village-646dcc1fd2d4.webp","young_witch":"card-images/illustrations/young_witch-a8fd302cbabe.webp","zombie_apprentice":"card-images/illustrations/zombie_apprentice-bfadd94a6092.webp","zombie_mason":"card-images/illustrations/zombie_mason-ebf2bd9912a7.webp","zombie_spy":"card-images/illustrations/zombie_spy-2deb387eb467.webp","cargo_ship":"card-images/illustrations/cargo_ship-8092f5fb8e5c.webp","catacombs":"card-images/illustrations/catacombs-f4312cb681af.webp","cavalry":"card-images/illustrations/cavalry-fafe6c672448.webp","changeling":"card-images/illustrations/changeling-60c52634092f.webp","coin_of_the_realm":"card-images/illustrations/coin_of_the_realm-70e97477f2e0.webp","count":"card-images/illustrations/count-a0115ceb9233.webp","destrier":"card-images/illustrations/destrier-bee562d97fbe.webp","falconer":"card-images/illustrations/falconer-fdf1920f5c92.webp","farming_village":"card-images/illustrations/farming_village-79c0d47956ea.webp","forum":"card-images/illustrations/forum-4db7a99968fa.webp","goatherd":"card-images/illustrations/goatherd-bcbc0ef2a079.webp","haggler":"card-images/illustrations/haggler-305636bf3aa5.webp","hostelry":"card-images/illustrations/hostelry-8bdd34646d70.webp","hunting_party":"card-images/illustrations/hunting_party-949f99a7bdca.webp","noble_brigand":"card-images/illustrations/noble_brigand-da117114a028.webp","royal_blacksmith":"card-images/illustrations/royal_blacksmith-c8f95172a607.webp","spices":"card-images/illustrations/spices-af490767999c.webp","academy":"card-images/illustrations/academy-dcedebf1c8cc.webp","advance":"card-images/illustrations/advance-85b801426d74.webp","alliance":"card-images/illustrations/alliance-885540906680.webp","alms":"card-images/illustrations/alms-070d5c24907a.webp","annex":"card-images/illustrations/annex-b119895f9383.webp","aqueduct":"card-images/illustrations/aqueduct-790170f6e7a6.webp","arena":"card-images/illustrations/arena-6881c316fe71.webp","bad_omens":"card-images/illustrations/bad_omens-027f19878425.webp","ball":"card-images/illustrations/ball-145610fd9f00.webp","bandit_fort":"card-images/illustrations/bandit_fort-0fed6bd02357.webp","banish":"card-images/illustrations/banish-6ce45793c5cb.webp","banquet":"card-images/illustrations/banquet-1aceb97a537e.webp","bargain":"card-images/illustrations/bargain-910a8895bd27.webp","barracks":"card-images/illustrations/barracks-4101e9f50223.webp","basilica":"card-images/illustrations/basilica-f37d5e057ca5.webp","baths":"card-images/illustrations/baths-916fb1228a7b.webp","battlefield":"card-images/illustrations/battlefield-bdf2314ac554.webp","bonfire":"card-images/illustrations/bonfire-f60f5b0b8310.webp","borrow":"card-images/illustrations/borrow-51c0fc602193.webp","canal":"card-images/illustrations/canal-fdb69505f628.webp","capitalism":"card-images/illustrations/capitalism-b0b71e37e566.webp","cathedral":"card-images/illustrations/cathedral-f596e0ab1ffb.webp","citadel":"card-images/illustrations/citadel-b53dabc0e689.webp","city_gate":"card-images/illustrations/city_gate-78dc898ab43c.webp","colonnade":"card-images/illustrations/colonnade-1e2865155f6d.webp","colony":"card-images/illustrations/colony-2b980e7a5b04.webp","commerce":"card-images/illustrations/commerce-715bcfccf4d7.webp","conquest":"card-images/illustrations/conquest-42ebf7ee46f5.webp","copper":"card-images/illustrations/copper-382e1cd7078b.webp","crop_rotation":"card-images/illustrations/crop_rotation-6072bf6b0273.webp","defiled_shrine":"card-images/illustrations/defiled_shrine-1d36afac6d25.webp","delay":"card-images/illustrations/delay-7990b25379c2.webp","deluded":"card-images/illustrations/deluded-c557c7dc1a02.webp","delusion":"card-images/illustrations/delusion-c557c7dc1a02.webp","delve":"card-images/illustrations/delve-94aa90f8403e.webp","demand":"card-images/illustrations/demand-2789697b39ac.webp","desperation":"card-images/illustrations/desperation-137d3c8cb3d1.webp","dominate":"card-images/illustrations/dominate-b471af03ed9b.webp","donate":"card-images/illustrations/donate-c5d041bd501d.webp","duchy":"card-images/illustrations/duchy-a694215ffe89.webp","enclave":"card-images/illustrations/enclave-fdaf979c2c83.webp","enhance":"card-images/illustrations/enhance-0cca36fb5d58.webp","envious":"card-images/illustrations/envious-b84f4dee03ab.webp","envy":"card-images/illustrations/envy-b84f4dee03ab.webp","estate":"card-images/illustrations/estate-7b3c627f771d.webp","expedition":"card-images/illustrations/expedition-c26a3f9068fd.webp","exploration":"card-images/illustrations/exploration-2cd339b2bf23.webp","fair":"card-images/illustrations/fair-1c05360ba6fd.webp","famine":"card-images/illustrations/famine-320dd6553198.webp","fear":"card-images/illustrations/fear-fb0eae45c02b.webp","ferry":"card-images/illustrations/ferry-99d04cb02e1b.webp","fleet":"card-images/illustrations/fleet-01fc37a574b2.webp","fountain":"card-images/illustrations/fountain-819dcbadff64.webp","gamble":"card-images/illustrations/gamble-df3a39c4cb0f.webp","greed":"card-images/illustrations/greed-a3f1465a311e.webp","guildhall":"card-images/illustrations/guildhall-0ba7fad94577.webp","haunting":"card-images/illustrations/haunting-e470bfb24051.webp","inheritance":"card-images/illustrations/inheritance-1cfac7478744.webp","innovation":"card-images/illustrations/innovation-30c84ff4c16c.webp","invest":"card-images/illustrations/invest-abf91637c7c3.webp","keep":"card-images/illustrations/keep-64d213056d19.webp","labyrinth":"card-images/illustrations/labyrinth-cb2b2598c743.webp","locusts":"card-images/illustrations/locusts-82c8783fd598.webp","lost_arts":"card-images/illustrations/lost_arts-0fbd923fff2d.webp","lost_in_the_woods":"card-images/illustrations/lost_in_the_woods-e875d7673f03.webp","magic_lamp":"card-images/illustrations/magic_lamp-d7fcba6157c1.webp","march":"card-images/illustrations/march-1d8e88635a69.webp","miserable":"card-images/illustrations/miserable-5056f11262c0.webp","misery":"card-images/illustrations/misery-5056f11262c0.webp","mission":"card-images/illustrations/mission-9469ec8cd0a4.webp","mountain_pass":"card-images/illustrations/mountain_pass-3d398d293cf6.webp","museum":"card-images/illustrations/museum-48235e148aec.webp","obelisk":"card-images/illustrations/obelisk-81c691718852.webp","orchard":"card-images/illustrations/orchard-5745839c66a4.webp","pageant":"card-images/illustrations/pageant-2e8b90a8822c.webp","palace":"card-images/illustrations/palace-d198525c07af.webp","pathfinding":"card-images/illustrations/pathfinding-8ab241e21407.webp","piazza":"card-images/illustrations/piazza-e170c38cd7ae.webp","pilgrimage":"card-images/illustrations/pilgrimage-1bb3858a4b1d.webp","plague":"card-images/illustrations/plague-895f3ada8259.webp","plan":"card-images/illustrations/plan-68f6be114f74.webp","populate":"card-images/illustrations/populate-9859504a8bdf.webp","poverty":"card-images/illustrations/poverty-ec3e303587df.webp","pursue":"card-images/illustrations/pursue-27a0d9ed1846.webp","quest":"card-images/illustrations/quest-13ab0cf74fe2.webp","raid":"card-images/illustrations/raid-71c5b4e281cc.webp","reap":"card-images/illustrations/reap-a56d389d973a.webp","ride":"card-images/illustrations/ride-70ccf55f6528.webp","ritual":"card-images/illustrations/ritual-cf8d77b66ab1.webp","road_network":"card-images/illustrations/road_network-9f3def7b1dea.webp","ruins":"card-images/illustrations/ruins-6b1b9c008c86.webp","salt_the_earth":"card-images/illustrations/salt_the_earth-bfcedac21a9b.webp","save":"card-images/illustrations/save-41ae54795ba8.webp","scouting_party":"card-images/illustrations/scouting_party-00911bb45f8d.webp","seaway":"card-images/illustrations/seaway-265696c89975.webp","seize_the_day":"card-images/illustrations/seize_the_day-2b4a4d0de334.webp","sewers":"card-images/illustrations/sewers-e9a570fe3278.webp","silos":"card-images/illustrations/silos-fb41a93186b7.webp","sinister_plot":"card-images/illustrations/sinister_plot-f3d794cf079b.webp","stampede":"card-images/illustrations/stampede-6674d7e72cb6.webp","star_chart":"card-images/illustrations/star_chart-42b50ea86120.webp","tax":"card-images/illustrations/tax-9ca74b3824ea.webp","the_earths_gift":"card-images/illustrations/the_earths_gift-cd607fd76800.webp","the_fields_gift":"card-images/illustrations/the_fields_gift-048db313ee68.webp","the_flames_gift":"card-images/illustrations/the_flames_gift-397c2cf4c3e5.webp","the_forests_gift":"card-images/illustrations/the_forests_gift-9722cafe689f.webp","the_moons_gift":"card-images/illustrations/the_moons_gift-281dc4bf9c37.webp","the_mountains_gift":"card-images/illustrations/the_mountains_gift-417244e14ebe.webp","the_rivers_gift":"card-images/illustrations/the_rivers_gift-53d1a50f8a67.webp","the_seas_gift":"card-images/illustrations/the_seas_gift-88a366e2dc6c.webp","the_skys_gift":"card-images/illustrations/the_skys_gift-42822b3e542c.webp","the_suns_gift":"card-images/illustrations/the_suns_gift-265778391e9d.webp","the_swamps_gift":"card-images/illustrations/the_swamps_gift-861b5d28fba2.webp","the_winds_gift":"card-images/illustrations/the_winds_gift-72ea547dc916.webp","toil":"card-images/illustrations/toil-b50a1c1a787a.webp","tomb":"card-images/illustrations/tomb-86af7ac6308e.webp","tower":"card-images/illustrations/tower-7e0061d8046a.webp","trade":"card-images/illustrations/trade-42ecb88520a0.webp","training":"card-images/illustrations/training-2e4a624a88ff.webp","transport":"card-images/illustrations/transport-57e3f3e709f5.webp","travelling_fair":"card-images/illustrations/travelling_fair-194bc067954b.webp","triumph":"card-images/illustrations/triumph-6232368e3566.webp","triumphal_arch":"card-images/illustrations/triumphal_arch-00c9ebf7f169.webp","twice_miserable":"card-images/illustrations/twice_miserable-5056f11262c0.webp","wall":"card-images/illustrations/wall-986e10c958b4.webp","war":"card-images/illustrations/war-47e05f6bdc02.webp","way_of_the_butterfly":"card-images/illustrations/way_of_the_butterfly-62d12d26b860.webp","way_of_the_camel":"card-images/illustrations/way_of_the_camel-e9c0d9a82a52.webp","way_of_the_chameleon":"card-images/illustrations/way_of_the_chameleon-95a72cf23a58.webp","way_of_the_frog":"card-images/illustrations/way_of_the_frog-f49ef50cd06c.webp","way_of_the_goat":"card-images/illustrations/way_of_the_goat-2e2ecd3efc35.webp","way_of_the_horse":"card-images/illustrations/way_of_the_horse-a2edfcbe245f.webp","way_of_the_mole":"card-images/illustrations/way_of_the_mole-474c9f015b55.webp","way_of_the_monkey":"card-images/illustrations/way_of_the_monkey-a8322bc2e7b7.webp","way_of_the_mouse":"card-images/illustrations/way_of_the_mouse-770882cdb612.webp","way_of_the_mule":"card-images/illustrations/way_of_the_mule-51f99399e6d4.webp","way_of_the_otter":"card-images/illustrations/way_of_the_otter-4471abbb8933.webp","way_of_the_owl":"card-images/illustrations/way_of_the_owl-9533c4fcdb64.webp","way_of_the_ox":"card-images/illustrations/way_of_the_ox-8dec2fca6c63.webp","way_of_the_pig":"card-images/illustrations/way_of_the_pig-f3adda653f56.webp","way_of_the_rat":"card-images/illustrations/way_of_the_rat-ccef9d73662d.webp","way_of_the_seal":"card-images/illustrations/way_of_the_seal-b5ff7bf7649b.webp","way_of_the_sheep":"card-images/illustrations/way_of_the_sheep-00bf3ba77a64.webp","way_of_the_squirrel":"card-images/illustrations/way_of_the_squirrel-3c3db26760ec.webp","way_of_the_turtle":"card-images/illustrations/way_of_the_turtle-34bdc5742d60.webp","way_of_the_worm":"card-images/illustrations/way_of_the_worm-8d4a7eb661d6.webp","wedding":"card-images/illustrations/wedding-f288f2b2b11a.webp","windfall":"card-images/illustrations/windfall-f8f771899a89.webp","wolf_den":"card-images/illustrations/wolf_den-f008e26ce39b.webp","curse":"card-images/illustrations/curse-c543bf9bbf34.webp","platinum":"card-images/illustrations/platinum-2dc51a8a2269.webp","potion":"card-images/illustrations/potion-589d362b90f9.webp"},"cards":{"de":{"artisan":"card-images/de/artisan-0787e8812f80.webp","bandit":"card-images/de/bandit-abf4045f5ff4.webp","bureaucrat":"card-images/de/bureaucrat-d83e6867efe8.webp","cellar":"card-images/de/cellar-cfa4801b6298.webp","chapel":"card-images/de/chapel-8d76d62c7c06.webp","council_room":"card-images/de/council_room-c353b1a35e71.webp","festival":"card-images/de/festival-231ef42a53f1.webp","gardens":"card-images/de/gardens-11be8ba381cc.webp","harbinger":"card-images/de/harbinger-f8bd764aa6c2.webp","laboratory":"card-images/de/laboratory-fa4d457cefeb.webp","library":"card-images/de/library-4a6c4545b064.webp","market":"card-images/de/market-3350ffb16f63.webp","merchant":"card-images/de/merchant-a0d7d8185638.webp","militia":"card-images/de/militia-68d4c45d99d6.webp","mine":"card-images/de/mine-47b72dc1a63f.webp","moat":"card-images/de/moat-0d2245ff3eea.webp","moneylender":"card-images/de/moneylender-94456404470a.webp","poacher":"card-images/de/poacher-dcfd20c64510.webp","remodel":"card-images/de/remodel-3ac225792b52.webp","sentry":"card-images/de/sentry-0b910b97cac4.webp","smithy":"card-images/de/smithy-3a0e770a8ec9.webp","throne_room":"card-images/de/throne_room-2b1081e3a406.webp","vassal":"card-images/de/vassal-5eae8822e9bf.webp","village":"card-images/de/village-33d8a33349d8.webp","witch":"card-images/de/witch-7e1d79a94d30.webp","workshop":"card-images/de/workshop-8554f0925042.webp"},"en":{"artisan":"card-images/en/artisan-d54851db741a.webp","bandit":"card-images/en/bandit-48882a727a28.webp","bureaucrat":"card-images/en/bureaucrat-4fb4a4fc0203.webp","cellar":"card-images/en/cellar-cd70eb66d047.webp","chapel":"card-images/en/chapel-1633b14e4e69.webp","council_room":"card-images/en/council_room-c9e1996e51e7.webp","festival":"card-images/en/festival-8cc7a0211731.webp","gardens":"card-images/en/gardens-050e60bb099c.webp","harbinger":"card-images/en/harbinger-e5316c35c50a.webp","laboratory":"card-images/en/laboratory-a6b6defeb03a.webp","library":"card-images/en/library-401502fc0dc3.webp","market":"card-images/en/market-3c68ead92cce.webp","merchant":"card-images/en/merchant-afb0f9d2fe0f.webp","militia":"card-images/en/militia-5e43422d7f46.webp","mine":"card-images/en/mine-de945d232cac.webp","moat":"card-images/en/moat-9885617a7999.webp","moneylender":"card-images/en/moneylender-a9ac12dc617e.webp","poacher":"card-images/en/poacher-14ec1dd892b8.webp","remodel":"card-images/en/remodel-6a47734d07c1.webp","sentry":"card-images/en/sentry-713b1b656040.webp","smithy":"card-images/en/smithy-ae76fb67ea55.webp","throne_room":"card-images/en/throne_room-9e46ee24f7d9.webp","vassal":"card-images/en/vassal-9348218d7acb.webp","village":"card-images/en/village-cf0ec3388fef.webp","witch":"card-images/en/witch-3665df625686.webp","workshop":"card-images/en/workshop-59ed73aa1e16.webp"}}}
 </script>
@@ -1561,38 +1598,60 @@ function chooseLandscapes(main, request, random, tick) {
 
 const timedOut = Symbol("Zeitlimit");
 
-// Apply temporary locks after expansion selection and real pin exceptions.
-function restrictReroll(input) {
-  const { id, main, landscapes } = input.reroll;
-  const count = landscapes.length;
-  if (main.length !== input.kingdomSize || count < input.landscapeCount.min ||
-      count > input.landscapeCount.max || ![...main, ...landscapes].includes(id)) return null;
-  const keepMain = main.filter(value => value !== id);
-  const keepLand = landscapes.filter(value => value !== id);
-  const pool = new Map([...input.fixed, ...input.candidates].map(card => [card.id, card]));
-  if (input.fixed.some(card => !keepMain.includes(card.id)) ||
-      input.landscapePool.some(card => card.choice === "pinned" && !keepLand.includes(card.id)) ||
-      keepMain.some(value => !pool.has(value)) ||
-      keepLand.some(value => !input.landscapePool.some(card => card.id === value))) return null;
+function compileRules(rules) {
+  return rules.map(rule => ({ ...rule, ids: new Set(rule.ids), landscapeIds: new Set(rule.landscapeIds ?? []) }));
+}
 
-  return {
-    ...input,
-    fixed: keepMain.map(value => pool.get(value)),
-    candidates: input.candidates.filter(card => !main.includes(card.id)),
-    landscapeCount: { min: count, max: count },
-    landscapePool: input.landscapePool.filter(card => card.id !== id).map(card =>
-      keepLand.includes(card.id) ? { ...card, choice: "pinned" } : card),
-  };
+// One slot is free. Check complete selections directly, without granting priority
+// to the unchanged slots. Choosing a specific ID repeats exactly the same checks.
+function scanRerolls(input, deadline, choices) {
+  const { id, main, landscapes, replacement } = input.reroll;
+  const pile = main.includes(id);
+  const slot = (pile ? main : landscapes).indexOf(id);
+  if (slot < 0 || main.length !== (input.kingdomSize ?? 10) ||
+      landscapes.length < input.landscapeCount.min || landscapes.length > input.landscapeCount.max ||
+      input.fixed.some(card => card.id === id || !main.includes(card.id)) ||
+      input.landscapePool.some(card => card.choice === "pinned" && (card.id === id || !landscapes.includes(card.id)))) return null;
+
+  const pilePool = new Map([...input.fixed, ...input.candidates].map(card => [card.id, card]));
+  const landPool = new Map(input.landscapePool.map(card => [card.id, card]));
+  if (main.some(value => value !== id && !pilePool.has(value)) ||
+      landscapes.some(value => value !== id && !landPool.has(value))) return null;
+
+  const selectedMain = main.map(value => pilePool.get(value));
+  const selectedLand = landscapes.map(value => landPool.get(value));
+  const target = pile ? selectedMain : selectedLand;
+  const pool = pile ? input.candidates : input.landscapePool;
+  const candidates = pool.filter(card => (replacement === undefined || card.id === replacement) &&
+    !choices?.has(card.id) && !main.includes(card.id) && !landscapes.includes(card.id));
+  if (!candidates.length) return null;
+  const landRules = compileRules(input.landscapeRules);
+  const request = { ...input, rules: compileRules(input.rules) };
+  const tick = () => { if (Date.now() >= deadline) throw timedOut; };
+  for (const card of choices ? candidates : shuffled(candidates)) {
+    tick();
+    target[slot] = card;
+    if (!fits(selectedLand, landRules) || !fitsPropertySources(selectedMain, selectedLand, request)) continue;
+    const result = assignSetup(selectedMain, selectedLand, request, !choices, tick);
+    if (!result) continue;
+    if (!choices) return result;
+    choices.add(card.id);
+  }
+  return null;
 }
 
 function analyzeKingdom(input, onFound, deadline = Date.now() + 4800, sampleOnly = false) {
   if (input.reroll) {
-    input = restrictReroll(input);
-    if (!input) return { total: 0n, result: null };
-    sampleOnly = true;
+    try {
+      const result = scanRerolls(input, deadline);
+      if (result) onFound(result);
+      return { total: result ? null : 0n, result };
+    } catch (error) {
+      if (error !== timedOut) throw error;
+      return { total: null, result: null };
+    }
   }
-  const compile = rules => rules.map(rule => ({ ...rule, ids: new Set(rule.ids), landscapeIds: new Set(rule.landscapeIds ?? []) }));
-  const request = { ...input, rules: compile(input.rules), landscapeRules: compile(input.landscapeRules) };
+  const request = { ...input, rules: compileRules(input.rules), landscapeRules: compileRules(input.landscapeRules) };
   const { fixed, candidates, rules } = request;
   const slots = (request.kingdomSize ?? 10) - fixed.length;
   const mainPool = [...fixed, ...candidates];
@@ -1689,14 +1748,6 @@ function analyzeKingdom(input, onFound, deadline = Date.now() + 4800, sampleOnly
     visits(main => {
       sample = chooseLandscapes(main, request, true, tick);
       if (!sample) return false;
-      if (request.reroll) {
-        // Preserve the boundary between exported and planning piles.
-        const { id, main, landscapes } = request.reroll;
-        const replace = (before, after) => before.map(value =>
-          value === id ? after.find(next => !before.includes(next)) : value);
-        sample.main = replace(main, sample.main);
-        sample.landscapes = replace(landscapes, sample.landscapes);
-      }
       onFound(sample);
       return true;
     });
@@ -1814,37 +1865,33 @@ function weightedExpansionOrder(combinations, deadline = Date.now() + 4800) {
   return ranked.map(entry => entry.ids);
 }
 
-function analyzeExpansionLottery(request, onFound, deadline = Date.now() + 4800) {
+function* expansionTrials(request, deadline, listing = false) {
   const { always, required, optional, count, autoLandscapes, weights } = request.expansionLottery;
   const remaining = count - required.length;
-  if (remaining < 0 || remaining > optional.length) return { total: 0n, result: null };
+  if (remaining < 0 || remaining > optional.length) return;
   let ordered;
-  try {
-    if (weights !== undefined) {
-      ordered = weightedExpansionOrder(expansionCombinationProbabilities(optional, remaining, weights, deadline), deadline);
-    } else {
-      // Preserve the existing equal-weight permutation for old callers.
-      const combinations = [], extra = [];
-      let steps = 0;
-      function collect(index, left) {
-        if ((steps++ & 127) === 0 && Date.now() >= deadline) throw timedOut;
-        if (!left) { combinations.push([...extra]); return; }
-        for (let next = index; next <= optional.length - left; next++) {
-          extra.push(optional[next]);
-          collect(next + 1, left - 1);
-          extra.pop();
-        }
+  if (!listing && weights !== undefined) {
+    ordered = weightedExpansionOrder(expansionCombinationProbabilities(optional, remaining, weights, deadline), deadline);
+  } else {
+    // When listing, positive weights affect probabilities but not membership.
+    const eligible = optional.filter(id => (weights?.[id] ?? 1) > 0);
+    const combinations = [], extra = [];
+    let steps = 0;
+    function collect(index, left) {
+      if ((steps++ & 127) === 0 && Date.now() >= deadline) throw timedOut;
+      if (!left) { combinations.push([...extra]); return; }
+      for (let next = index; next <= eligible.length - left; next++) {
+        extra.push(eligible[next]);
+        collect(next + 1, left - 1);
+        extra.pop();
       }
-      collect(0, remaining);
-      ordered = shuffled(combinations);
     }
-  } catch (error) {
-    if (error !== timedOut) throw error;
-    return { total: null, result: null };
+    collect(0, remaining);
+    ordered = listing ? combinations : shuffled(combinations);
   }
   const inherited = new Set(autoLandscapes);
   for (const picked of ordered) {
-    if (Date.now() >= deadline) return { total: null, result: null };
+    if (Date.now() >= deadline) throw timedOut;
     const randomExpansions = [...required, ...picked];
     const selected = new Set([...always, ...randomExpansions]);
     const inPool = card => selected.has(card.expansion);
@@ -1862,17 +1909,47 @@ function analyzeExpansionLottery(request, onFound, deadline = Date.now() + 4800)
       extras: request.extras.filter(card => inPool(card) || pinned(card)),
       landscapePool: request.landscapePool.filter(card => pinned(card) || !inherited.has(card.expansion) || inPool(card)),
     };
-    const addExpansions = result => ({ ...result, randomExpansions });
-    const outcome = analyzeKingdom(trial, result => onFound(addExpansions(result)), deadline, true);
-    if (outcome.result) return { total: null, result: addExpansions(outcome.result) };
-    if (outcome.total === null) return outcome;
+    yield { trial, randomExpansions };
   }
-  return { total: 0n, result: null };
+}
+
+function analyzeExpansionLottery(request, onFound, deadline = Date.now() + 4800) {
+  try {
+    for (const { trial, randomExpansions } of expansionTrials(request, deadline)) {
+      const addExpansions = result => ({ ...result, randomExpansions });
+      const outcome = analyzeKingdom(trial, result => onFound(addExpansions(result)), deadline, true);
+      if (outcome.result) return { total: null, result: addExpansions(outcome.result) };
+      if (outcome.total === null) return outcome;
+    }
+    return { total: 0n, result: null };
+  } catch (error) {
+    if (error !== timedOut) throw error;
+    return { total: null, result: null };
+  }
+}
+
+function listReplacements(request, deadline = Date.now() + 4000) {
+  const ids = new Set();
+  try {
+    if (request.expansionLottery) {
+      for (const { trial } of expansionTrials(request, deadline, true)) scanRerolls(trial, deadline, ids);
+    } else {
+      scanRerolls(request, deadline, ids);
+    }
+    return { ids: [...ids], complete: true };
+  } catch (error) {
+    if (error !== timedOut) throw error;
+    return { ids: [...ids], complete: false };
+  }
 }
 
 let nextExactDraw;
 if (typeof self !== "undefined") self.onmessage = ({ data }) => {
   try {
+    if (data.type === "choices") {
+      self.postMessage({ type: "choices", ...listReplacements(data.request) });
+      return;
+    }
     if (data.type === "draw" && nextExactDraw) {
       self.postMessage({ type: "draw", result: nextExactDraw() });
       return;
@@ -2406,6 +2483,8 @@ let poolSearchHits = 0;
 const resultPins = new Map();
 const editionInputs = new Map();
 const requireLoot = document.getElementById("require-loot");
+const independentLandscapes = document.getElementById("independent-landscapes");
+const availabilityLabels = new Map();
 const includeRelated = document.getElementById("include-related");
 const pinnedPriority = document.getElementById("pinned-priority");
 const pinnedQuotaNotes = new Map();
@@ -3078,6 +3157,91 @@ function appendCardVisual(item, card, area) {
   updateCardVisual({ card, panel: visual });
 }
 
+function openReplacement(card) {
+  const dialog = document.getElementById("replacement-dialog");
+  const search = document.getElementById("replacement-search");
+  const source = document.getElementById("replacement-expansion");
+  const list = document.getElementById("replacement-list");
+  const message = document.getElementById("replacement-status");
+  const title = cardTitle(card, uiLanguage);
+  document.getElementById("replacement-title").textContent = tr(title + " ersetzen", "Replace " + title);
+  search.value = "";
+  source.replaceChildren(new Option(tr("Alle Erweiterungen", "All expansions"), ""));
+  source.disabled = true;
+  list.replaceChildren();
+  message.textContent = tr("Passende Karten werden geprüft …", "Checking valid replacements…");
+  let worker, url, timer;
+  function stop() {
+    clearTimeout(timer);
+    worker?.terminate();
+    if (url) URL.revokeObjectURL(url);
+    worker = url = undefined;
+  }
+  dialog.onclose = () => {
+    stop();
+    search.oninput = source.onchange = null;
+    list.replaceChildren();
+  };
+  document.getElementById("replacement-close").onclick = () => dialog.close();
+  dialog.showModal();
+  function fail(reason) {
+    stop();
+    message.textContent = reason;
+  }
+  try {
+    const request = rerollRequest(readDrawRequest(), card.id);
+    url = URL.createObjectURL(new Blob([document.getElementById("generator-solver").textContent], { type: "text/javascript" }));
+    worker = new Worker(url);
+    worker.onerror = () => fail(tr("Die Prüfung konnte nicht gestartet werden.", "Could not start the check."));
+    timer = setTimeout(() => fail(tr("Zeitlimit bei der Prüfung erreicht.", "Replacement check timed out.")), 5500);
+    worker.onmessage = ({ data }) => {
+      if (!dialog.open || !worker) return;
+      stop();
+      if (data.type !== "choices") return fail(data.message);
+      const options = data.ids.map(id => cardById.get(id))
+        .sort((a, b) => cardTitle(a, uiLanguage).localeCompare(cardTitle(b, uiLanguage), uiLocale()));
+      const origins = new Set(options.map(option => option.expansion));
+      for (const id of [...origins].sort((a, b) => expansionName(a).localeCompare(expansionName(b), uiLocale()))) {
+        source.add(new Option(expansionName(id), id));
+      }
+      source.disabled = origins.size < 2;
+      function render() {
+        const query = normalizePoolSearch(search.value);
+        const matches = options.filter(option => (!source.value || source.value === option.expansion) &&
+          ["de", "en"].some(lang => normalizePoolSearch(cardTitle(option, lang)).includes(query)));
+        const summary = !options.length && data.complete
+          ? tr("Kein passender Ersatz bei unveränderten übrigen Karten.", "No valid replacement with all other cards unchanged.")
+          : tr(matches.length + " von " + options.length + " passenden Karten", matches.length + " of " + options.length + " valid replacements");
+        message.textContent = summary + (data.complete ? "" : tr(" · Zeitlimit, Liste unvollständig.", " · Time limit, partial list."));
+        list.replaceChildren(...matches.map(option => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "secondary";
+          button.dataset.id = option.id;
+          const name = document.createElement("span");
+          name.textContent = cardTitle(option, uiLanguage);
+          const cost = document.createElement("span");
+          renderCardCost(cost, option, uiLanguage);
+          const detail = document.createElement("small");
+          detail.textContent = [expansionName(option.expansion), ...option.types.map(type => catalog.types[uiLanguage][type]).filter(Boolean)].join(" · ");
+          button.append(name, cost, detail);
+          button.addEventListener("click", () => {
+            dialog.close();
+            checkRules(false, card.id, option.id);
+          });
+          return button;
+        }));
+        list.scrollTop = 0;
+      }
+      search.oninput = source.onchange = render;
+      render();
+    };
+    worker.postMessage({ type: "choices", request });
+  } catch (error) {
+    fail(error.message);
+  }
+}
+
 function appendDrawActions(item, card) {
   const actions = document.createElement("div");
   actions.className = "draw-actions";
@@ -3092,14 +3256,21 @@ function appendDrawActions(item, card) {
   pin.type = "checkbox";
   pin.checked = choice.value === "pinned";
   pin.setAttribute("aria-label", tr(cardTitle(card, uiLanguage) + " festhalten", "Pin " + cardTitle(card, uiLanguage)));
-  reroll.disabled = pin.checked;
-  resultPins.set(card.id, { pin, reroll });
+  const choose = document.createElement("button");
+  choose.type = "button";
+  choose.className = "secondary";
+  choose.textContent = tr("Auswählen", "Choose");
+  choose.setAttribute("aria-haspopup", "dialog");
+  choose.setAttribute("aria-label", tr("Ersatz für " + cardTitle(card, uiLanguage) + " auswählen", "Choose replacement for " + cardTitle(card, uiLanguage)));
+  choose.addEventListener("click", () => openReplacement(card));
+  choose.disabled = reroll.disabled = pin.checked;
+  resultPins.set(card.id, { pin, reroll, choose });
   pin.addEventListener("change", () => {
     choice.value = pin.checked ? "pinned" : "random";
     updateCardChoice(card.id);
   });
   label.append(pin, tr(" Festhalten", " Pin"));
-  actions.append(label, reroll);
+  actions.append(label, reroll, choose);
   item.append(actions);
 }
 
@@ -3141,7 +3312,7 @@ function clearOutputs() {
 
 function updateCardChoice(id) {
   const actions = resultPins.get(id);
-  if (actions) actions.reroll.disabled = actions.pin.checked = poolChoices.get(id).value === "pinned";
+  if (actions) actions.choose.disabled = actions.reroll.disabled = actions.pin.checked = poolChoices.get(id).value === "pinned";
   scheduleRuleCheck();
 }
 
@@ -3300,7 +3471,7 @@ function serializeRule(rule, range, pool, count, conditionalExpansion, extraPool
   const extraMatches = property ? extraPool.filter(rule.matches) : [];
   const largest = rule.distinct ? new Set(matching.map(card => card.expansion)).size : matching.length;
   const capacity = Math.min(count, largest) + Math.min(extraCount, extraMatches.length);
-  if (!rule.whenAttacked && !conditionalExpansion && range.min > capacity) {
+  if (!rule.id.startsWith("land-") && !rule.whenAttacked && !conditionalExpansion && range.min > capacity) {
     throw new Error(tr("Für „" + ruleLabel(rule) + "“ sind höchstens " + capacity + " passende Einträge verfügbar.",
       "At most " + capacity + " matching entries are available for “" + ruleLabel(rule) + ".”"));
   }
@@ -3417,7 +3588,7 @@ function updatePinnedQuotaNotes() {
     try {
       let range = readRange(rule, rule.inherited);
       if (rule.group === "exp" && expansionModes.get(rule.id.slice(4)).value === "off") range = {min: 0, max: 0};
-      if (!range) range = {min: 0, max: expansionInPossiblePool(rule.expansion) ? landscapeLimit : 0};
+      if (!range) range = {min: 0, max: independentLandscapes.checked || expansionInPossiblePool(rule.expansion) ? landscapeLimit : 0};
       const random = rule.group === "exp" && expansionModes.get(rule.id.slice(4)).value === "random";
       const prefix = rule.whenAttacked ? tr("Bei Angriffen: ", "With Attacks: ") : "";
       note.textContent = prefix + count + tr(" fest · noch ", " pinned · remaining ") +
@@ -3466,7 +3637,7 @@ function readDrawRequest() {
   const fixed = cards.filter(card => poolChoices.get(card.id).value === "pinned");
   const landPinned = landscapes.filter(card => poolChoices.get(card.id).value === "pinned");
   const landQuotas = new Map(landRules.slice(1).map(rule => [rule.id, readRange(rule, rule.inherited)]));
-  const autoLandscapes = landscapeExpansions.filter(id => !landQuotas.get("land-exp-" + id));
+  const autoLandscapes = independentLandscapes.checked ? [] : landscapeExpansions.filter(id => !landQuotas.get("land-exp-" + id));
   const pinnedSources = new Set([
     ...fixed.map(card => card.expansion),
     ...landPinned.filter(card => autoLandscapes.includes(card.expansion)).map(card => card.expansion),
@@ -3508,14 +3679,18 @@ function readDrawRequest() {
   const landPool = landscapes.filter(card => {
     if (pinnedPriority.checked && landPinned.includes(card)) return true;
     const explicit = landQuotas.get("land-exp-" + card.expansion);
-    return (explicit?.max ?? expansionQuotas.get(card.expansion).max) > 0 &&
+    return (explicit?.max ?? (independentLandscapes.checked ? landscapeLimit : expansionQuotas.get(card.expansion).max)) > 0 &&
       allowsEdition(card) && poolChoices.get(card.id).value !== "excluded";
   });
-  if (landPinned.some(card => !landPool.includes(card))) {
-    throw new Error(tr("Eine festgehaltene Landschaft ist durch ihre Herkunft oder Edition gesperrt.", "A pinned Landscape is blocked by its expansion or edition."));
+  const blockedLandscape = landPinned.find(card => !landPool.includes(card));
+  if (blockedLandscape) {
+    const title = cardTitle(blockedLandscape, uiLanguage), source = expansionName(blockedLandscape.expansion);
+    throw new Error(tr("„" + title + "“ ist festgehalten. Prüfe die Herkunftsquote für " + source + " und die Edition.",
+      "“" + title + "” is pinned. Check the source quota for " + source + " and the edition."));
   }
-  if (landPinned.length > landscapeCount.max || landPool.length < landscapeCount.min) {
-    throw new Error(tr("Die Gesamtzahl der Landschaften passt nicht zum verfügbaren Pool oder zu den festgehaltenen Landschaften.", "The total Landscape quota conflicts with the available pool or pinned Landscapes."));
+  if (landPinned.length > landscapeCount.max) {
+    throw new Error(tr(landPinned.length + " Landschaften festgehalten, höchstens " + landscapeCount.max + " erlaubt.",
+      landPinned.length + " pinned Landscapes, at most " + landscapeCount.max + " allowed."));
   }
   const quotas = new Map(countRules.map(rule => [rule.id, effectivePinnedRange(rule, rule.group === "exp"
     ? expansionQuotas.get(rule.id.slice(4)) : readRange(rule), fixed, landPinned)]));
@@ -3530,6 +3705,10 @@ function readDrawRequest() {
   }).filter(Boolean);
   const landRulesActive = landRules.slice(1).map(rule => {
     const quota = effectivePinnedRange(rule, landQuotas.get(rule.id), fixed, landPinned);
+    if (quota && pinnedCountForRule(rule, fixed, landPinned) > quota.max) {
+      throw new Error(tr("Festgehaltene Landschaften überschreiten die Obergrenze für „" + ruleLabel(rule) + "“ (" + quota.max + ").",
+        "Pinned Landscapes exceed the maximum for “" + ruleLabel(rule) + "” (" + quota.max + ")."));
+    }
     return quota && serializeRule(rule, quota, landPool, landscapeCount.max);
   }).filter(Boolean);
   for (const dimension of ["land-type-", "land-exp-"]) {
@@ -3549,19 +3728,184 @@ function readDrawRequest() {
   };
 }
 
-function checkRules(drawWhenReady = false, rerollId) {
+// Pool-level diagnostics. Kingdom properties and dependent setup still need the solver.
+function landscapeAvailability(request) {
+  const { landscapePool, landscapeRules, landscapeCount, expansionLottery: lottery } = request;
+  const types = Object.keys(landscapeTypes);
+  const slots = lottery ? lottery.count - lottery.required.length : 0;
+  const unrestricted = new Set([...(lottery?.always ?? []), ...(lottery?.required ?? [])]);
+  const optional = new Set(lottery?.optional.filter(id => (lottery.weights?.[id] ?? 1) > 0));
+  const inherited = new Set(lottery?.autoLandscapes);
+  const rules = landscapeRules.map(rule => ({ ...rule, ids: new Set(rule.ids) }));
+  const fixed = [], groups = new Map();
+  for (const card of landscapePool) {
+    const origin = card.expansion;
+    const type = card.types.find(tag => types.includes(tag));
+    const needsSlot = inherited.has(origin) && !unrestricted.has(origin);
+    if (card.choice === "pinned") fixed.push({ id: card.id, type, origin, size: 1 });
+    else if (!needsSlot || (slots > 0 && optional.has(origin))) {
+      // All landscape rules use type or origin. The current catalog has ten such
+      // groups, so up to four picks need at most 1,001 group combinations.
+      const key = origin + "/" + type;
+      if (!groups.has(key)) groups.set(key, { id: card.id, type, origin, needsSlot, size: 0 });
+      groups.get(key).size++;
+    }
+  }
+  const pool = [...groups.values()];
+  const byType = () => Object.fromEntries(types.map(type => [type, 0]));
+  const byOrigin = () => Object.fromEntries(landscapePool.map(card => [card.expansion, 0]));
+  const makeStats = () => ({
+    counts: byType(), origins: byOrigin(), typeMax: byType(), originMax: byOrigin(),
+    max: 0, distinctMax: 0, seen: new Set(), feasible: false,
+  });
+  const valid = makeStats(), bounds = makeStats();
+  const selected = [...fixed];
+  const typeCount = byType(), originCount = byOrigin();
+  const picked = new Set();
+  let distinct = 0;
+  for (const group of fixed) {
+    typeCount[group.type]++;
+    if (!originCount[group.origin]++) distinct++;
+  }
+  function record(stats) {
+    stats.feasible = true;
+    stats.max = Math.max(stats.max, selected.length);
+    stats.distinctMax = Math.max(stats.distinctMax, distinct);
+    for (const group of selected) {
+      const { type, origin } = group;
+      stats.typeMax[type] = Math.max(stats.typeMax[type], typeCount[type]);
+      stats.originMax[origin] = Math.max(stats.originMax[origin], originCount[origin]);
+      if (stats.seen.has(group)) continue;
+      stats.seen.add(group);
+      stats.counts[type] += group.size;
+      stats.origins[origin] += group.size;
+    }
+  }
+  function search(start, used) {
+    if (selected.length > landscapeCount.max) return;
+    let meetsMin = true;
+    for (const rule of rules) {
+      const count = rule.distinct ? distinct : selected.reduce((sum, group) => sum + Number(rule.ids.has(group.id)), 0);
+      if (count > rule.max) return;
+      if (count < rule.min) meetsMin = false;
+    }
+    if (meetsMin) record(valid);
+    else if (!valid.feasible) record(bounds);
+    if (selected.length === landscapeCount.max) return;
+    for (let i = start; i < pool.length; i++) {
+      const group = pool[i];
+      const { origin, type } = group;
+      const extra = group.needsSlot && !picked.has(origin);
+      if (extra && picked.size >= slots) continue;
+      if (extra) picked.add(origin);
+      selected.push(group);
+      typeCount[type]++;
+      if (!originCount[origin]++) distinct++;
+      const n = i === start ? used + 1 : 1;
+      if (n < group.size) search(i, n);
+      else search(i + 1, 0);
+      if (!--originCount[origin]) distinct--;
+      typeCount[type]--;
+      selected.pop();
+      if (extra) picked.delete(origin);
+    }
+  }
+  search(0, 0);
+  // Ignore the overall minimum so the UI can report an attainable maximum.
+  // If other minima conflict, retain the upper bounds to explain the shortfall.
+  const { seen, feasible, ...stats } = valid.feasible ? valid : bounds;
+  return { ...stats, quotaConflict: !valid.feasible };
+}
+
+function landscapeSourceHelp() {
+  return independentLandscapes.checked
+    ? tr("Auto gibt alle Herkünfte frei, auch ohne Hauptstapel aus der Erweiterung.",
+         "Auto allows every source, even without Kingdom piles from that expansion.")
+    : tr("Auto folgt den aktiven und ausgelosten Königreich-Erweiterungen.",
+         "Auto follows active and randomly drawn Kingdom expansions.");
+}
+
+function updateLandscapeAvailability(request) {
+  const stats = landscapeAvailability(request);
+  const lottery = request.expansionLottery;
+  const full = lottery && lottery.required.length === lottery.count;
+  const blockedSource = id => {
+    if (independentLandscapes.checked || rangeInputs.get("land-exp-" + id)[1].value !== "") return "";
+    if (!expansionInPossiblePool(id) || !rangeNumber(rangeInputs.get("exp-" + id)[1])) return tr("aus", "off");
+    if (lottery?.optional.includes(id)) {
+      if (full) return tr("Lostopf belegt", "lottery slots taken");
+      if (!lottery.weights[id]) return tr("Gewicht 0", "weight 0");
+    }
+    return "";
+  };
+  for (const [id, label] of availabilityLabels) {
+    if (id === "land-total") {
+      label.textContent = tr("Höchstens " + stats.max + " gleichzeitig", "At most " + stats.max + " together");
+      continue;
+    }
+    const byType = id.startsWith("land-type-");
+    const key = id.slice(byType ? 10 : 9);
+    const count = (byType ? stats.counts[key] : stats.origins[key]) ?? 0;
+    const pool = landscapes.filter(card => byType ? hasType(card, key) : card.expansion === key);
+    const origins = [...new Set(pool.map(card => card.expansion))];
+    const reason = !count && origins.length === 1 && blockedSource(origins[0]);
+    label.textContent = tr(count + " von " + pool.length + " verfügbar", count + " of " + pool.length + " available") +
+      (reason ? " · " + (byType ? expansionName(origins[0]) + " · " : "") + reason : "");
+    label.toggleAttribute("data-blocked", count === 0);
+  }
+  if (!stats.quotaConflict && stats.max >= request.landscapeCount.min) return;
+  const capacity = rule => (rule.distinct ? stats.distinctMax :
+    rule.expansion ? stats.originMax[rule.expansion] : stats.typeMax[rule.id.slice(10)]) ?? 0;
+  const conflict = landRules.slice(1).find(rule => rangeNumber(rangeInputs.get(rule.id)[0]) > capacity(rule));
+  const messages = [];
+  if (conflict) {
+    const min = rangeNumber(rangeInputs.get(conflict.id)[0]);
+    const max = capacity(conflict);
+    messages.push(tr("„" + ruleLabel(conflict) + "“ verlangt mindestens " + min + ", möglich sind höchstens " + (max ?? 0) + ".",
+      "“" + ruleLabel(conflict) + "” requires at least " + min + ", but at most " + (max ?? 0) + " are possible."));
+  } else if (stats.max < request.landscapeCount.min) {
+    messages.push(tr("Mindestens " + request.landscapeCount.min + " Landschaften nötig, höchstens " + stats.max + " gleichzeitig möglich.",
+      "At least " + request.landscapeCount.min + " Landscapes required, at most " + stats.max + " possible together."));
+  } else {
+    messages.push(tr("Die Mindestquoten für Landschaftstypen und Herkünfte lassen sich nicht gemeinsam erfüllen.",
+      "The Landscape type and source minimums cannot be met together."));
+  }
+  const limits = landRules.filter(rule => rule.id.startsWith("land-type-") && stats.typeMax[rule.id.slice(10)])
+    .map(rule => ruleLabel(rule) + " ≤ " + stats.typeMax[rule.id.slice(10)]);
+  if (limits.length) messages.push(limits.join(" · ") + ".");
+  if (full && lottery.autoLandscapes.some(id => lottery.optional.includes(id))) {
+    const sources = lottery.required.map(expansionName).join(", ");
+    messages.push(tr("Festgehaltene Karten belegen alle Zufallsplätze (" + sources + ").",
+      "Pinned cards use all random expansion slots (" + sources + ")."));
+  }
+  const blocked = landscapeExpansions.filter(id => blockedSource(id) && landscapes.some(card =>
+    card.expansion === id && card.types.some(type => Object.hasOwn(landscapeTypes, type) &&
+      rangeNumber(rangeInputs.get("land-type-" + type)[1]) > stats.typeMax[type])));
+  messages.push(blocked.length
+    ? tr("Auto sperrt " + blocked.map(expansionName).join(", ") + ". Gib eine eigene Herkunftsquote an oder ziehe Landschaften unabhängig.",
+         "Auto blocks " + blocked.map(expansionName).join(", ") + ". Set a source quota or draw Landscapes independently.")
+    : tr("Prüfe Gesamtzahl, Typen, Herkunft und festgehaltene Landschaften.", "Check the total, types, sources and pinned Landscapes."));
+  throw new Error(messages.join(" "));
+}
+
+function rerollRequest(request, id, replacement) {
+  const { main, landscapes, withColonies, withShelters, assignments } = currentResult;
+  request.reroll = { id, main, landscapes, assignments, replacement };
+  if (request.colonies === "rules") request.colonies = withColonies ? "always" : "never";
+  if (request.shelters === "rules") request.shelters = withShelters ? "always" : "never";
+  return request;
+}
+
+function checkRules(drawWhenReady = false, rerollId, replacement) {
   clearTimeout(ruleCheckTimer);
   ruleCheckTimer = undefined;
   stopAnalysis();
   preparedDraw = null;
   try {
+    for (const label of availabilityLabels.values()) label.textContent = "";
     const request = readDrawRequest();
-    if (rerollId) {
-      const { main, landscapes, withColonies, withShelters } = currentResult;
-      request.reroll = { id: rerollId, main, landscapes, assignments: currentResult.assignments };
-      if (request.colonies === "rules") request.colonies = withColonies ? "always" : "never";
-      if (request.shelters === "rules") request.shelters = withShelters ? "always" : "never";
-    }
+    updateLandscapeAvailability(request);
+    if (rerollId) rerollRequest(request, rerollId, replacement);
     const script = document.getElementById("generator-solver").textContent;
     analysisUrl = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
     const worker = new Worker(analysisUrl);
@@ -3570,8 +3914,15 @@ function checkRules(drawWhenReady = false, rerollId) {
     const settle = (total, result, reusable = false) => {
       clearTimeout(analysisDeadline);
       if (rerollId) {
-        if (result) showDraw(result);
-        else {
+        if (result) {
+          const before = currentResult.main.includes(rerollId) ? currentResult.main : currentResult.landscapes;
+          const after = before === currentResult.main ? result.main : result.landscapes;
+          const next = after[before.indexOf(rerollId)];
+          showDraw(result);
+          resultPins.get(next)?.choose.focus({ preventScroll: true });
+          status.textContent = cardTitle(cardById.get(rerollId), uiLanguage) + " → " +
+            cardTitle(cardById.get(next), uiLanguage) + " · " + status.textContent;
+        } else {
           status.className = "error";
           status.textContent = total === "0"
             ? tr("Kein regelkonformer Ersatz möglich. Die Ziehung bleibt erhalten.", "No valid replacement. The draw is unchanged.")
@@ -3644,6 +3995,7 @@ function readSettings(source) {
 
   const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
   if ((settings.kingdomSize !== undefined && !allowedKingdomSizes.includes(settings.kingdomSize)) ||
+      (settings.independentLandscapes !== undefined && typeof settings.independentLandscapes !== "boolean") ||
       (settings.includeRelated !== undefined && typeof settings.includeRelated !== "boolean") ||
       (settings.pinnedPriority !== undefined && typeof settings.pinnedPriority !== "boolean") ||
       !isRecord(settings.ranges) || !isRecord(settings.cardChoices) ||
@@ -3722,7 +4074,8 @@ function collectSettings() {
     .map(([id, field]) => [id, field.value]));
   const editions = Object.fromEntries([...editionInputs].map(([id, field]) => [id, field.checked]));
   const modes = Object.fromEntries([...expansionModes].map(([id, field]) => [id, field.value]));
-  return { version: 2, kingdomSize, pinnedPriority: pinnedPriority.checked, includeRelated: includeRelated.checked, ranges, cardChoices, editions, expansionModes: modes,
+  return { version: 2, kingdomSize, pinnedPriority: pinnedPriority.checked, includeRelated: includeRelated.checked,
+    independentLandscapes: independentLandscapes.checked, ranges, cardChoices, editions, expansionModes: modes,
     randomExpansionCount: Number(randomExpansionCount.value), expansionRelativeWeights: Object.fromEntries(expansionWeights), requireLoot: requireLoot.checked,
     colonies: coloniesMode.value, shelters: sheltersMode.value, interfaceLanguage: uiLanguage,
     setName: setName.value };
@@ -3767,6 +4120,7 @@ function applyExpansionModes(modes = {}, additional = 0, weights) {
 function applySettings(settings) {
   pinnedPriority.checked = settings.pinnedPriority ?? false;
   includeRelated.checked = settings.includeRelated ?? false;
+  independentLandscapes.checked = settings.independentLandscapes ?? false;
   setKingdomSize(settings.kingdomSize ?? standardKingdomSize);
   applyRangeSettings([...countRules, ...landRules], settings.ranges);
   const weights = settings.expansionRelativeWeights ?? (settings.expansionWeights === undefined ? undefined :
@@ -4188,6 +4542,7 @@ function updatePoolSearch() {
 function updatePoolGroups() {
   updateBanExports();
   updatePinnedQuotaNotes();
+  document.getElementById("land-source-help").textContent = landscapeSourceHelp();
   const active = [];
   for (const expansion of expansions) {
     const [from, to] = rangeInputs.get("exp-" + expansion);
@@ -4209,7 +4564,9 @@ function updatePoolGroups() {
     const expansionEnabled = maximum > 0 && expansionInPossiblePool(group.expansion);
     let available = 0, pinned = 0, excluded = 0;
     for (const { card, choice, area } of group.items) {
-      const enabled = area === "land-pool" && Number.isFinite(landMax) ? landMax > 0 : expansionEnabled;
+      const enabled = area === "land-pool"
+        ? (Number.isFinite(landMax) ? landMax > 0 : independentLandscapes.checked || expansionEnabled)
+        : expansionEnabled;
       if (choice.value === "excluded") excluded++;
       else if ((enabled && allowsEdition(card)) || (pinnedPriority.checked && choice.value === "pinned")) available++;
       if (choice.value === "pinned") pinned++;
@@ -4286,10 +4643,7 @@ function openExpansionInfo(trigger, expansion, pinned = false) {
   document.getElementById("expansion-info-title").textContent = expansionName(expansion);
   const originHint = document.getElementById("expansion-info-land-origin");
   originHint.hidden = !trigger.id.startsWith("range-land-exp-");
-  originHint.textContent = tr(
-    "Diese Quote zählt Landschaften aus dieser Erweiterung. Zweimal Auto übernimmt die Freigabe der Hauptstapel. 0–0 sperrt die Landschaften separat.",
-    "This quota counts Landscapes from this expansion. Selecting Auto in both fields follows the Kingdom pile selection. Set 0–0 to exclude the Landscapes separately."
-  );
+  originHint.textContent = landscapeSourceHelp() + tr(" 0–0 sperrt diese Herkunft.", " Set 0–0 to exclude this source.");
   document.getElementById("expansion-info-source").textContent =
     tr("Originalbeschreibung aus der Steam-Version", "Original description from the Steam version");
   renderGameText(document.getElementById("expansion-info-description"), formatGameRules(info.description), uiLanguage);
@@ -4411,6 +4765,13 @@ function addRange(rule, groupName, group = document.getElementById(groupName + "
     editionInputs.set(expansion, toggle);
     name.append(label, tip);
     registerHint(label, tip, toggle);
+  }
+  if (rule.id.startsWith("land-type-") || rule.inherited || rule.id === "land-total") {
+    const availability = document.createElement("small");
+    availability.className = "land-availability";
+    availability.id = "availability-" + rule.id;
+    name.append(availability);
+    availabilityLabels.set(rule.id, availability);
   }
   group.append(name);
   const pinnedNote = document.createElement("small");
@@ -4946,6 +5307,7 @@ document.getElementById("reset-draw-rules").addEventListener("click", () => {
 });
 
 document.getElementById("reset-landscapes").addEventListener("click", () => {
+  independentLandscapes.checked = false;
   applyRangeSettings(landRules);
   scheduleRuleCheck();
 });
@@ -4955,7 +5317,7 @@ function resetCardChoices(choice) {
     if (field.value !== choice) continue;
     field.value = "random";
     const actions = resultPins.get(id);
-    if (actions) actions.reroll.disabled = actions.pin.checked = false;
+    if (actions) actions.choose.disabled = actions.reroll.disabled = actions.pin.checked = false;
   }
   scheduleRuleCheck();
 }

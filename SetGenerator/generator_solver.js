@@ -229,38 +229,60 @@ function chooseLandscapes(main, request, random, tick) {
 
 const timedOut = Symbol("Zeitlimit");
 
-// Apply temporary locks after expansion selection and real pin exceptions.
-function restrictReroll(input) {
-  const { id, main, landscapes } = input.reroll;
-  const count = landscapes.length;
-  if (main.length !== input.kingdomSize || count < input.landscapeCount.min ||
-      count > input.landscapeCount.max || ![...main, ...landscapes].includes(id)) return null;
-  const keepMain = main.filter(value => value !== id);
-  const keepLand = landscapes.filter(value => value !== id);
-  const pool = new Map([...input.fixed, ...input.candidates].map(card => [card.id, card]));
-  if (input.fixed.some(card => !keepMain.includes(card.id)) ||
-      input.landscapePool.some(card => card.choice === "pinned" && !keepLand.includes(card.id)) ||
-      keepMain.some(value => !pool.has(value)) ||
-      keepLand.some(value => !input.landscapePool.some(card => card.id === value))) return null;
+function compileRules(rules) {
+  return rules.map(rule => ({ ...rule, ids: new Set(rule.ids), landscapeIds: new Set(rule.landscapeIds ?? []) }));
+}
 
-  return {
-    ...input,
-    fixed: keepMain.map(value => pool.get(value)),
-    candidates: input.candidates.filter(card => !main.includes(card.id)),
-    landscapeCount: { min: count, max: count },
-    landscapePool: input.landscapePool.filter(card => card.id !== id).map(card =>
-      keepLand.includes(card.id) ? { ...card, choice: "pinned" } : card),
-  };
+// One slot is free. Check complete selections directly, without granting priority
+// to the unchanged slots. Choosing a specific ID repeats exactly the same checks.
+function scanRerolls(input, deadline, choices) {
+  const { id, main, landscapes, replacement } = input.reroll;
+  const pile = main.includes(id);
+  const slot = (pile ? main : landscapes).indexOf(id);
+  if (slot < 0 || main.length !== (input.kingdomSize ?? 10) ||
+      landscapes.length < input.landscapeCount.min || landscapes.length > input.landscapeCount.max ||
+      input.fixed.some(card => card.id === id || !main.includes(card.id)) ||
+      input.landscapePool.some(card => card.choice === "pinned" && (card.id === id || !landscapes.includes(card.id)))) return null;
+
+  const pilePool = new Map([...input.fixed, ...input.candidates].map(card => [card.id, card]));
+  const landPool = new Map(input.landscapePool.map(card => [card.id, card]));
+  if (main.some(value => value !== id && !pilePool.has(value)) ||
+      landscapes.some(value => value !== id && !landPool.has(value))) return null;
+
+  const selectedMain = main.map(value => pilePool.get(value));
+  const selectedLand = landscapes.map(value => landPool.get(value));
+  const target = pile ? selectedMain : selectedLand;
+  const pool = pile ? input.candidates : input.landscapePool;
+  const candidates = pool.filter(card => (replacement === undefined || card.id === replacement) &&
+    !choices?.has(card.id) && !main.includes(card.id) && !landscapes.includes(card.id));
+  if (!candidates.length) return null;
+  const landRules = compileRules(input.landscapeRules);
+  const request = { ...input, rules: compileRules(input.rules) };
+  const tick = () => { if (Date.now() >= deadline) throw timedOut; };
+  for (const card of choices ? candidates : shuffled(candidates)) {
+    tick();
+    target[slot] = card;
+    if (!fits(selectedLand, landRules) || !fitsPropertySources(selectedMain, selectedLand, request)) continue;
+    const result = assignSetup(selectedMain, selectedLand, request, !choices, tick);
+    if (!result) continue;
+    if (!choices) return result;
+    choices.add(card.id);
+  }
+  return null;
 }
 
 function analyzeKingdom(input, onFound, deadline = Date.now() + 4800, sampleOnly = false) {
   if (input.reroll) {
-    input = restrictReroll(input);
-    if (!input) return { total: 0n, result: null };
-    sampleOnly = true;
+    try {
+      const result = scanRerolls(input, deadline);
+      if (result) onFound(result);
+      return { total: result ? null : 0n, result };
+    } catch (error) {
+      if (error !== timedOut) throw error;
+      return { total: null, result: null };
+    }
   }
-  const compile = rules => rules.map(rule => ({ ...rule, ids: new Set(rule.ids), landscapeIds: new Set(rule.landscapeIds ?? []) }));
-  const request = { ...input, rules: compile(input.rules), landscapeRules: compile(input.landscapeRules) };
+  const request = { ...input, rules: compileRules(input.rules), landscapeRules: compileRules(input.landscapeRules) };
   const { fixed, candidates, rules } = request;
   const slots = (request.kingdomSize ?? 10) - fixed.length;
   const mainPool = [...fixed, ...candidates];
@@ -357,14 +379,6 @@ function analyzeKingdom(input, onFound, deadline = Date.now() + 4800, sampleOnly
     visits(main => {
       sample = chooseLandscapes(main, request, true, tick);
       if (!sample) return false;
-      if (request.reroll) {
-        // Preserve the boundary between exported and planning piles.
-        const { id, main, landscapes } = request.reroll;
-        const replace = (before, after) => before.map(value =>
-          value === id ? after.find(next => !before.includes(next)) : value);
-        sample.main = replace(main, sample.main);
-        sample.landscapes = replace(landscapes, sample.landscapes);
-      }
       onFound(sample);
       return true;
     });
@@ -482,37 +496,33 @@ function weightedExpansionOrder(combinations, deadline = Date.now() + 4800) {
   return ranked.map(entry => entry.ids);
 }
 
-function analyzeExpansionLottery(request, onFound, deadline = Date.now() + 4800) {
+function* expansionTrials(request, deadline, listing = false) {
   const { always, required, optional, count, autoLandscapes, weights } = request.expansionLottery;
   const remaining = count - required.length;
-  if (remaining < 0 || remaining > optional.length) return { total: 0n, result: null };
+  if (remaining < 0 || remaining > optional.length) return;
   let ordered;
-  try {
-    if (weights !== undefined) {
-      ordered = weightedExpansionOrder(expansionCombinationProbabilities(optional, remaining, weights, deadline), deadline);
-    } else {
-      // Preserve the existing equal-weight permutation for old callers.
-      const combinations = [], extra = [];
-      let steps = 0;
-      function collect(index, left) {
-        if ((steps++ & 127) === 0 && Date.now() >= deadline) throw timedOut;
-        if (!left) { combinations.push([...extra]); return; }
-        for (let next = index; next <= optional.length - left; next++) {
-          extra.push(optional[next]);
-          collect(next + 1, left - 1);
-          extra.pop();
-        }
+  if (!listing && weights !== undefined) {
+    ordered = weightedExpansionOrder(expansionCombinationProbabilities(optional, remaining, weights, deadline), deadline);
+  } else {
+    // When listing, positive weights affect probabilities but not membership.
+    const eligible = optional.filter(id => (weights?.[id] ?? 1) > 0);
+    const combinations = [], extra = [];
+    let steps = 0;
+    function collect(index, left) {
+      if ((steps++ & 127) === 0 && Date.now() >= deadline) throw timedOut;
+      if (!left) { combinations.push([...extra]); return; }
+      for (let next = index; next <= eligible.length - left; next++) {
+        extra.push(eligible[next]);
+        collect(next + 1, left - 1);
+        extra.pop();
       }
-      collect(0, remaining);
-      ordered = shuffled(combinations);
     }
-  } catch (error) {
-    if (error !== timedOut) throw error;
-    return { total: null, result: null };
+    collect(0, remaining);
+    ordered = listing ? combinations : shuffled(combinations);
   }
   const inherited = new Set(autoLandscapes);
   for (const picked of ordered) {
-    if (Date.now() >= deadline) return { total: null, result: null };
+    if (Date.now() >= deadline) throw timedOut;
     const randomExpansions = [...required, ...picked];
     const selected = new Set([...always, ...randomExpansions]);
     const inPool = card => selected.has(card.expansion);
@@ -530,17 +540,47 @@ function analyzeExpansionLottery(request, onFound, deadline = Date.now() + 4800)
       extras: request.extras.filter(card => inPool(card) || pinned(card)),
       landscapePool: request.landscapePool.filter(card => pinned(card) || !inherited.has(card.expansion) || inPool(card)),
     };
-    const addExpansions = result => ({ ...result, randomExpansions });
-    const outcome = analyzeKingdom(trial, result => onFound(addExpansions(result)), deadline, true);
-    if (outcome.result) return { total: null, result: addExpansions(outcome.result) };
-    if (outcome.total === null) return outcome;
+    yield { trial, randomExpansions };
   }
-  return { total: 0n, result: null };
+}
+
+function analyzeExpansionLottery(request, onFound, deadline = Date.now() + 4800) {
+  try {
+    for (const { trial, randomExpansions } of expansionTrials(request, deadline)) {
+      const addExpansions = result => ({ ...result, randomExpansions });
+      const outcome = analyzeKingdom(trial, result => onFound(addExpansions(result)), deadline, true);
+      if (outcome.result) return { total: null, result: addExpansions(outcome.result) };
+      if (outcome.total === null) return outcome;
+    }
+    return { total: 0n, result: null };
+  } catch (error) {
+    if (error !== timedOut) throw error;
+    return { total: null, result: null };
+  }
+}
+
+function listReplacements(request, deadline = Date.now() + 4000) {
+  const ids = new Set();
+  try {
+    if (request.expansionLottery) {
+      for (const { trial } of expansionTrials(request, deadline, true)) scanRerolls(trial, deadline, ids);
+    } else {
+      scanRerolls(request, deadline, ids);
+    }
+    return { ids: [...ids], complete: true };
+  } catch (error) {
+    if (error !== timedOut) throw error;
+    return { ids: [...ids], complete: false };
+  }
 }
 
 let nextExactDraw;
 if (typeof self !== "undefined") self.onmessage = ({ data }) => {
   try {
+    if (data.type === "choices") {
+      self.postMessage({ type: "choices", ...listReplacements(data.request) });
+      return;
+    }
     if (data.type === "draw" && nextExactDraw) {
       self.postMessage({ type: "draw", result: nextExactDraw() });
       return;

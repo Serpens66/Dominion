@@ -551,7 +551,7 @@ async function exercise(browser) {
       if (!cardById.get(project).types.includes('project')) failures.push('draw-project');
       const controls = resultPins.get(project);
       controls.pin.click();
-      if (!controls.reroll.disabled || collectSettings().cardChoices[project] !== 'pinned') failures.push('pin-project');
+      if (!controls.reroll.disabled || !controls.choose.disabled || collectSettings().cardChoices[project] !== 'pinned') failures.push('pin-project');
       const before = output.value;
       resultPins.get(first.main[0]).reroll.click();
       const second = await waitForDraw(first);
@@ -563,6 +563,41 @@ async function exercise(browser) {
       const third = await waitForDraw(second);
       if (third.main.join() !== second.main.join() || third.landscapes.includes(project) ||
           third.landscapes.length !== 1 || !output.value.includes(third.landscapes[0])) failures.push('reroll-project');
+      const dialog = document.getElementById('replacement-dialog');
+      const search = document.getElementById('replacement-search');
+      const list = document.getElementById('replacement-list');
+      async function pick(id, expectedCount) {
+        resultPins.get(id).choose.click();
+        if (!dialog.open) throw Error('dialog closed');
+        for (let i = 0; i < 250 && !list.firstElementChild; i++) await new Promise(resolve => setTimeout(resolve, 25));
+        if (!list.firstElementChild) throw Error(document.getElementById('replacement-status').textContent);
+        if (expectedCount && list.children.length !== expectedCount) failures.push('choice-count');
+        const target = list.firstElementChild.dataset.id;
+        search.value = cardTitle(cardById.get(target), 'en');
+        search.dispatchEvent(new Event('input'));
+        const before = currentResult;
+        list.querySelector('[data-id="' + target + '"]').click();
+        const result = await waitForDraw(before);
+        if (dialog.open || ![...result.main, ...result.landscapes].includes(target) || !output.value.includes(target))
+          failures.push('manual-replacement');
+        return result;
+      }
+      const fourth = await pick(third.landscapes[0], 19);
+      if (fourth.main.join() !== third.main.join()) failures.push('manual-landscape');
+      const fifth = await pick(fourth.main[0]);
+      if (fifth.landscapes.join() !== fourth.landscapes.join() || fifth.main.slice(1).join() !== fourth.main.slice(1).join())
+        failures.push('manual-pile');
+      resultPins.get(fifth.main[0]).choose.click();
+      document.getElementById('replacement-close').click();
+      if (dialog.open || currentResult !== fifth) failures.push('cancel-choice');
+      const independent = document.getElementById('independent-landscapes');
+      applySettings(saved);
+      independent.click();
+      checkRules();
+      if (!collectSettings().independentLandscapes || !document.getElementById('availability-land-type-project').textContent.startsWith('20 '))
+        failures.push('independent-availability');
+      document.getElementById('reset-landscapes').click();
+      if (independent.checked) failures.push('landscape-reset');
     } finally {
       applySettings(saved);
       scheduleRuleCheck();
