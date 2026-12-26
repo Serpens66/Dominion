@@ -532,79 +532,104 @@ async function exercise(browser) {
     return JSON.stringify(fail);
   })()`));
   report.failures.push(...report.interactions.map(kind=>({kind})));
-  const rerolls = JSON.parse(await browser.evaluate(`(async () => {
-    const saved = collectSettings();
-    const failures = [];
-    const waitForDraw = async previous => {
-      for (let i = 0; i < 300 && currentResult === previous; i++)
-        await new Promise(resolve => setTimeout(resolve, 25));
-      if (currentResult === previous) throw Error(status.textContent + ' ' + ruleStatus.textContent);
-      return currentResult;
-    };
-    try {
-      rangeInputs.get('land-exp-renaissance')[0].value = '1';
-      rangeInputs.get('land-exp-renaissance')[1].value = '1';
-      const previous = currentResult;
-      checkRules(true);
-      const first = await waitForDraw(previous);
-      const project = first.landscapes[0];
-      if (!cardById.get(project).types.includes('project')) failures.push('draw-project');
-      const controls = resultPins.get(project);
-      controls.pin.click();
-      if (!controls.reroll.disabled || !controls.choose.disabled || collectSettings().cardChoices[project] !== 'pinned') failures.push('pin-project');
-      const before = output.value;
-      resultPins.get(first.main[0]).reroll.click();
-      const second = await waitForDraw(first);
-      if (output.value === before || second.main[0] === first.main[0] ||
-          second.main.slice(1).join() !== first.main.slice(1).join() ||
-          second.landscapes.join() !== first.landscapes.join()) failures.push('reroll-pile');
-      resultPins.get(project).pin.click();
-      resultPins.get(project).reroll.click();
-      const third = await waitForDraw(second);
-      if (third.main.join() !== second.main.join() || third.landscapes.includes(project) ||
-          third.landscapes.length !== 1 || !output.value.includes(third.landscapes[0])) failures.push('reroll-project');
-      const dialog = document.getElementById('replacement-dialog');
-      const search = document.getElementById('replacement-search');
-      const list = document.getElementById('replacement-list');
-      async function pick(id, expectedCount) {
-        resultPins.get(id).choose.click();
-        if (!dialog.open) throw Error('dialog closed');
-        for (let i = 0; i < 250 && !list.firstElementChild; i++) await new Promise(resolve => setTimeout(resolve, 25));
-        if (!list.firstElementChild) throw Error(document.getElementById('replacement-status').textContent);
-        if (expectedCount && list.children.length !== expectedCount) failures.push('choice-count');
-        const target = list.firstElementChild.dataset.id;
-        search.value = cardTitle(cardById.get(target), 'en');
-        search.dispatchEvent(new Event('input'));
-        const before = currentResult;
-        list.querySelector('[data-id="' + target + '"]').click();
-        const result = await waitForDraw(before);
-        if (dialog.open || ![...result.main, ...result.landscapes].includes(target) || !output.value.includes(target))
-          failures.push('manual-replacement');
-        return result;
+  for (const width of [390, 1440]) {
+    await browser.viewport(width);
+    const rerolls = JSON.parse(await browser.evaluate(`(async () => {
+      const saved = collectSettings();
+      const failures = [];
+      const waitForDraw = async previous => {
+        for (let i = 0; i < 300 && currentResult === previous; i++)
+          await new Promise(resolve => setTimeout(resolve, 25));
+        if (currentResult === previous) throw Error(status.textContent + ' ' + ruleStatus.textContent);
+        return currentResult;
+      };
+      try {
+        rangeInputs.get('land-exp-renaissance')[0].value = '1';
+        rangeInputs.get('land-exp-renaissance')[1].value = '1';
+        const previous = currentResult;
+        checkRules(true);
+        const first = await waitForDraw(previous);
+        const project = first.landscapes[0];
+        if (!cardById.get(project).types.includes('project')) failures.push('draw-project');
+        const controls = resultPins.get(project);
+        controls.pin.click();
+        if (!controls.reroll.disabled || !controls.choose.disabled || collectSettings().cardChoices[project] !== 'pinned') failures.push('pin-project');
+        const before = output.value;
+        resultPins.get(first.main[0]).reroll.click();
+        const second = await waitForDraw(first);
+        if (output.value === before || second.main[0] === first.main[0] ||
+            second.main.slice(1).join() !== first.main.slice(1).join() ||
+            second.landscapes.join() !== first.landscapes.join()) failures.push('reroll-pile');
+        resultPins.get(project).pin.click();
+        resultPins.get(project).reroll.click();
+        const third = await waitForDraw(second);
+        if (third.main.join() !== second.main.join() || third.landscapes.includes(project) ||
+            third.landscapes.length !== 1 || !output.value.includes(third.landscapes[0])) failures.push('reroll-project');
+        const dialog = document.getElementById('replacement-dialog');
+        const search = document.getElementById('replacement-search');
+        const list = document.getElementById('replacement-list');
+        async function pick(id, expectedCount) {
+          resultPins.get(id).choose.click();
+          if (!dialog.open) throw Error('dialog closed');
+          for (let i = 0; i < 250 && !list.firstElementChild; i++) await new Promise(resolve => setTimeout(resolve, 25));
+          if (!list.firstElementChild) throw Error(document.getElementById('replacement-status').textContent);
+          if (expectedCount && list.children.length !== expectedCount) failures.push('choice-count');
+          const row = list.firstElementChild;
+          const target = row.dataset.id;
+          const panel = document.getElementById(row.getAttribute('aria-controls'));
+          row.dispatchEvent(new PointerEvent('pointerenter', {pointerType:'mouse'}));
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          if (!panel || panel.hidden || !panel.querySelector('.preview-face') || activePreview?.card.id !== target)
+            throw Error('missing replacement preview ' + target);
+          const box = panel.getBoundingClientRect(), anchor = row.getBoundingClientRect();
+          if (!box.width || !box.height || box.left < 0 || box.top < 0 || box.right > innerWidth + 1 ||
+              box.bottom > innerHeight + 1 || (box.left < anchor.right && box.right > anchor.left &&
+              box.top < anchor.bottom && box.bottom > anchor.top)) failures.push('replacement-preview-position');
+          if (document.elementFromPoint(box.left + 5, box.top + 5) !== panel)
+            failures.push('replacement-preview-clipped');
+          if (list.scrollHeight > list.clientHeight + row.offsetHeight) {
+            list.scrollTop = list.scrollHeight;
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            if (!panel.hidden) failures.push('replacement-preview-scroll');
+            list.scrollTop = 0;
+          }
+          row.focus();
+          if (panel.hidden) failures.push('replacement-preview-focus');
+          search.value = cardTitle(cardById.get(target), 'en');
+          search.dispatchEvent(new Event('input'));
+          if (panel.isConnected || [...previews].some(p => p.panel === panel)) failures.push('replacement-preview-filter');
+          const before = currentResult;
+          list.querySelector('[data-id="' + target + '"]').click();
+          const result = await waitForDraw(before);
+          if (dialog.open || ![...result.main, ...result.landscapes].includes(target) || !output.value.includes(target))
+            failures.push('manual-replacement');
+          if ([...previews].some(p => p.area === 'replacement')) failures.push('replacement-preview-cleanup');
+          return result;
+        }
+        const fourth = await pick(third.landscapes[0], 19);
+        if (fourth.main.join() !== third.main.join()) failures.push('manual-landscape');
+        const fifth = await pick(fourth.main[0]);
+        if (fifth.landscapes.join() !== fourth.landscapes.join() || fifth.main.slice(1).join() !== fourth.main.slice(1).join())
+          failures.push('manual-pile');
+        resultPins.get(fifth.main[0]).choose.click();
+        document.getElementById('replacement-close').click();
+        if (dialog.open || currentResult !== fifth) failures.push('cancel-choice');
+        const independent = document.getElementById('independent-landscapes');
+        applySettings(saved);
+        independent.click();
+        checkRules();
+        if (!collectSettings().independentLandscapes || !document.getElementById('availability-land-type-project').textContent.startsWith('20 '))
+          failures.push('independent-availability');
+        document.getElementById('reset-landscapes').click();
+        if (independent.checked) failures.push('landscape-reset');
+      } finally {
+        applySettings(saved);
+        scheduleRuleCheck();
       }
-      const fourth = await pick(third.landscapes[0], 19);
-      if (fourth.main.join() !== third.main.join()) failures.push('manual-landscape');
-      const fifth = await pick(fourth.main[0]);
-      if (fifth.landscapes.join() !== fourth.landscapes.join() || fifth.main.slice(1).join() !== fourth.main.slice(1).join())
-        failures.push('manual-pile');
-      resultPins.get(fifth.main[0]).choose.click();
-      document.getElementById('replacement-close').click();
-      if (dialog.open || currentResult !== fifth) failures.push('cancel-choice');
-      const independent = document.getElementById('independent-landscapes');
-      applySettings(saved);
-      independent.click();
-      checkRules();
-      if (!collectSettings().independentLandscapes || !document.getElementById('availability-land-type-project').textContent.startsWith('20 '))
-        failures.push('independent-availability');
-      document.getElementById('reset-landscapes').click();
-      if (independent.checked) failures.push('landscape-reset');
-    } finally {
-      applySettings(saved);
-      scheduleRuleCheck();
-    }
-    return JSON.stringify(failures);
-  })()`));
-  report.failures.push(...rerolls.map(kind => ({kind})));
+      return JSON.stringify(failures);
+    })()`));
+    report.failures.push(...rerolls.map(kind => ({width, kind})));
+  }
   const setup = JSON.parse(await browser.evaluate(`(async () => {
     uiLanguage = 'de';
     const result = {main:['duplicate','vault','cellar','mint','market','moat','village','smithy','chapel','workshop'],landscapes:['advance','way_of_the_horse'],components:['platinum','potion','curse','champion','key'],assignments:[],material:[],needsSteamCheck:[],randomExpansions:[]};
