@@ -47,6 +47,15 @@ function assignSetup(main, landscapes, request, random, tick) {
   const { extras, components, requireLoot, colonies, shelters } = request;
   const byType = type => components.filter(card => has(card, type));
   const order = items => random ? shuffled(items) : items;
+  // Keep valid setup choices on a single reroll, with normal backtracking for conflicts.
+  function setupOrder(items, source, role) {
+    const previous = request.reroll?.assignments?.find(item => item.source === source && item.role === role);
+    const options = order(items);
+    if (!previous) return options;
+    const ranks = new Map(previous.targets.map((id, index) => [id, index]));
+    const rank = card => ranks.get(card.id) ?? ranks.size;
+    return options.slice().sort((a, b) => rank(a) - rank(b));
+  }
   const unused = extras.filter(card => !main.some(pile => pile.id === card.id));
   const tasks = [];
   const material = new Set();
@@ -71,7 +80,7 @@ function assignSetup(main, landscapes, request, random, tick) {
         options: main.filter(pile => has(pile, "action") || (trait && has(pile, "treasure"))) });
     }
     if (card.id === "druid") {
-      const boons = order(byType("boon")).slice(0, 3);
+      const boons = setupOrder(byType("boon"), card.id, "Drei Gaben beiseite").slice(0, 3);
       tasks.push({ card, role: "Drei Gaben beiseite", options: boons.length === 3 ? [boons] : [] });
     }
     if (!hasAlly && has(card, "liaison")) {
@@ -94,7 +103,7 @@ function assignSetup(main, landscapes, request, random, tick) {
     if (index === tasks.length) return !blackMarket || unused.some(card => !taken.extra.has(card.id));
     const task = tasks[index];
     const used = taken[task.exclusive];
-    for (const option of order(task.options)) {
+    for (const option of setupOrder(task.options, task.card?.id, task.role)) {
       if (used?.has(option.id)) continue;
       used?.add(option.id);
       const targets = Array.isArray(option) ? option : [option];
@@ -123,7 +132,7 @@ function assignSetup(main, landscapes, request, random, tick) {
   if (!assign(0)) return null;
   const assigned = new Set(assignments.flatMap(item => item.targets));
   if (blackMarket) {
-    const deck = order(unused.filter(card => !taken.extra.has(card.id))).slice(0, 60);
+    const deck = setupOrder(unused.filter(card => !taken.extra.has(card.id)), blackMarket.id, "Schwarzmarkt-Deck").slice(0, 60);
     assignments.push({ source: blackMarket.id, role: "Schwarzmarkt-Deck", targets: deck.map(card => card.id) });
   }
   const allSetupCards = new Map([...extras, ...components].map(card => [card.id, card]));
@@ -220,7 +229,36 @@ function chooseLandscapes(main, request, random, tick) {
 
 const timedOut = Symbol("Zeitlimit");
 
+// Apply temporary locks after expansion selection and real pin exceptions.
+function restrictReroll(input) {
+  const { id, main, landscapes } = input.reroll;
+  const count = landscapes.length;
+  if (main.length !== input.kingdomSize || count < input.landscapeCount.min ||
+      count > input.landscapeCount.max || ![...main, ...landscapes].includes(id)) return null;
+  const keepMain = main.filter(value => value !== id);
+  const keepLand = landscapes.filter(value => value !== id);
+  const pool = new Map([...input.fixed, ...input.candidates].map(card => [card.id, card]));
+  if (input.fixed.some(card => !keepMain.includes(card.id)) ||
+      input.landscapePool.some(card => card.choice === "pinned" && !keepLand.includes(card.id)) ||
+      keepMain.some(value => !pool.has(value)) ||
+      keepLand.some(value => !input.landscapePool.some(card => card.id === value))) return null;
+
+  return {
+    ...input,
+    fixed: keepMain.map(value => pool.get(value)),
+    candidates: input.candidates.filter(card => !main.includes(card.id)),
+    landscapeCount: { min: count, max: count },
+    landscapePool: input.landscapePool.filter(card => card.id !== id).map(card =>
+      keepLand.includes(card.id) ? { ...card, choice: "pinned" } : card),
+  };
+}
+
 function analyzeKingdom(input, onFound, deadline = Date.now() + 4800, sampleOnly = false) {
+  if (input.reroll) {
+    input = restrictReroll(input);
+    if (!input) return { total: 0n, result: null };
+    sampleOnly = true;
+  }
   const compile = rules => rules.map(rule => ({ ...rule, ids: new Set(rule.ids), landscapeIds: new Set(rule.landscapeIds ?? []) }));
   const request = { ...input, rules: compile(input.rules), landscapeRules: compile(input.landscapeRules) };
   const { fixed, candidates, rules } = request;
@@ -319,6 +357,14 @@ function analyzeKingdom(input, onFound, deadline = Date.now() + 4800, sampleOnly
     visits(main => {
       sample = chooseLandscapes(main, request, true, tick);
       if (!sample) return false;
+      if (request.reroll) {
+        // Preserve the boundary between exported and planning piles.
+        const { id, main, landscapes } = request.reroll;
+        const replace = (before, after) => before.map(value =>
+          value === id ? after.find(next => !before.includes(next)) : value);
+        sample.main = replace(main, sample.main);
+        sample.landscapes = replace(landscapes, sample.landscapes);
+      }
       onFound(sample);
       return true;
     });

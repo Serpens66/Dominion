@@ -78,6 +78,32 @@ const request=(fixed,candidates,updates={})=>({
 });
 const rule=(cards,min,max,extra={})=>({ids:cards.map(c=>c.id),min,max,...extra});
 function choose(n,k){let value=1n;for(let i=1;i<=k;i++)value=value*BigInt(n-i+1)/BigInt(i);return value;}
+{
+  const projects = all.filter(card => card.types.includes("project"));
+  const main = base.slice(0, 11).map(card => card.id);
+  const landscapes = projects.slice(0, 2).map(card => card.id);
+  const reroll = (id, changes = {}) => api.analyzeKingdom(request([], base, {
+    kingdomSize: 11, landscapeCount: {min: 0, max: 2}, landscapePool: projects,
+    reroll: {id, main, landscapes}, ...changes,
+  }), () => {}).result;
+  const replacement = reroll(main[1], {rules: [rule([base[12]], 1, 1)]});
+  assert.deepEqual([...replacement.main], main.with(1, base[12].id));
+  assert.deepEqual([...replacement.landscapes], landscapes);
+  const changed = reroll(landscapes[0], {landscapeRules: [rule([projects[3]], 1, 1)]});
+  assert.deepEqual([...changed.main], main);
+  assert.deepEqual([...changed.landscapes], [projects[3].id, landscapes[1]]);
+  const target = main.find(id => byId.get(id).types.includes("action"));
+  const retained = reroll(main[10], {
+    landscapePool: get("obelisk"), reroll: {id: main[10], main, landscapes: ["obelisk"],
+      assignments: [{source: "obelisk", role: "Ziel im Vorrat", targets: [target]}]},
+  });
+  assert.equal(retained.assignments[0].targets[0], target);
+  assert.equal(reroll(main[1], {rules: [rule([base[1]], 1, 1)]}), null);
+  assert.equal(reroll(main[1], {candidates: base.slice(1), pinnedPriority: true}), null);
+  assert.equal(reroll(main[1], {fixed: [base[1]]}), null);
+  assert.equal(reroll(landscapes[0], {landscapePool: projects.slice(0, 2)}), null);
+  assert.equal(reroll(landscapes[0], {landscapeCount: {min: 0, max: 1}}), null);
+}
 let out=api.analyzeKingdom(request([],base),()=>{});
 assert.equal(out.total,choose(26,10));
 assert.equal(out.result.main.length,10);

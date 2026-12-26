@@ -718,7 +718,7 @@
   .card-reference-hint[data-tooltip-pinned] { display: block; }
   [data-tooltip-pinned] { z-index: 12; outline: 1px solid var(--accent-text); }
   [data-tooltip-dismissed] { visibility: hidden !important; transition: none !important; }
-  :is(#cards, #planning-cards) label { display: block; font-size: .9rem; }
+  .draw-actions label { display: block; font-size: .9rem; }
   .card-preview {
     position: absolute;
     z-index: 2;
@@ -735,7 +735,8 @@
   .result-card-visual { min-width: 0; margin-block: .4rem; }
   .result-card-visual .preview-edition { font-size: .8rem; color: var(--muted); margin: 0 0 .25rem; }
   .result-card-visual details { font-size: .85rem; }
-  :is(#cards, #planning-cards) li > label { margin-top: auto; padding-top: .35rem; }
+  .draw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; margin-top: auto; padding-top: .35rem; }
+  .draw-actions button { padding: .3rem .55rem; font-size: .85rem; }
   .setup-group li { min-width: 0; }
   .related-mode { display: inline-flex; align-items: baseline; gap: .45rem; }
   #related-mode-help { font-size: .85rem; margin-top: .3rem; }
@@ -1378,6 +1379,15 @@ function assignSetup(main, landscapes, request, random, tick) {
   const { extras, components, requireLoot, colonies, shelters } = request;
   const byType = type => components.filter(card => has(card, type));
   const order = items => random ? shuffled(items) : items;
+  // Keep valid setup choices on a single reroll, with normal backtracking for conflicts.
+  function setupOrder(items, source, role) {
+    const previous = request.reroll?.assignments?.find(item => item.source === source && item.role === role);
+    const options = order(items);
+    if (!previous) return options;
+    const ranks = new Map(previous.targets.map((id, index) => [id, index]));
+    const rank = card => ranks.get(card.id) ?? ranks.size;
+    return options.slice().sort((a, b) => rank(a) - rank(b));
+  }
   const unused = extras.filter(card => !main.some(pile => pile.id === card.id));
   const tasks = [];
   const material = new Set();
@@ -1402,7 +1412,7 @@ function assignSetup(main, landscapes, request, random, tick) {
         options: main.filter(pile => has(pile, "action") || (trait && has(pile, "treasure"))) });
     }
     if (card.id === "druid") {
-      const boons = order(byType("boon")).slice(0, 3);
+      const boons = setupOrder(byType("boon"), card.id, "Drei Gaben beiseite").slice(0, 3);
       tasks.push({ card, role: "Drei Gaben beiseite", options: boons.length === 3 ? [boons] : [] });
     }
     if (!hasAlly && has(card, "liaison")) {
@@ -1425,7 +1435,7 @@ function assignSetup(main, landscapes, request, random, tick) {
     if (index === tasks.length) return !blackMarket || unused.some(card => !taken.extra.has(card.id));
     const task = tasks[index];
     const used = taken[task.exclusive];
-    for (const option of order(task.options)) {
+    for (const option of setupOrder(task.options, task.card?.id, task.role)) {
       if (used?.has(option.id)) continue;
       used?.add(option.id);
       const targets = Array.isArray(option) ? option : [option];
@@ -1454,7 +1464,7 @@ function assignSetup(main, landscapes, request, random, tick) {
   if (!assign(0)) return null;
   const assigned = new Set(assignments.flatMap(item => item.targets));
   if (blackMarket) {
-    const deck = order(unused.filter(card => !taken.extra.has(card.id))).slice(0, 60);
+    const deck = setupOrder(unused.filter(card => !taken.extra.has(card.id)), blackMarket.id, "Schwarzmarkt-Deck").slice(0, 60);
     assignments.push({ source: blackMarket.id, role: "Schwarzmarkt-Deck", targets: deck.map(card => card.id) });
   }
   const allSetupCards = new Map([...extras, ...components].map(card => [card.id, card]));
@@ -1551,7 +1561,36 @@ function chooseLandscapes(main, request, random, tick) {
 
 const timedOut = Symbol("Zeitlimit");
 
+// Apply temporary locks after expansion selection and real pin exceptions.
+function restrictReroll(input) {
+  const { id, main, landscapes } = input.reroll;
+  const count = landscapes.length;
+  if (main.length !== input.kingdomSize || count < input.landscapeCount.min ||
+      count > input.landscapeCount.max || ![...main, ...landscapes].includes(id)) return null;
+  const keepMain = main.filter(value => value !== id);
+  const keepLand = landscapes.filter(value => value !== id);
+  const pool = new Map([...input.fixed, ...input.candidates].map(card => [card.id, card]));
+  if (input.fixed.some(card => !keepMain.includes(card.id)) ||
+      input.landscapePool.some(card => card.choice === "pinned" && !keepLand.includes(card.id)) ||
+      keepMain.some(value => !pool.has(value)) ||
+      keepLand.some(value => !input.landscapePool.some(card => card.id === value))) return null;
+
+  return {
+    ...input,
+    fixed: keepMain.map(value => pool.get(value)),
+    candidates: input.candidates.filter(card => !main.includes(card.id)),
+    landscapeCount: { min: count, max: count },
+    landscapePool: input.landscapePool.filter(card => card.id !== id).map(card =>
+      keepLand.includes(card.id) ? { ...card, choice: "pinned" } : card),
+  };
+}
+
 function analyzeKingdom(input, onFound, deadline = Date.now() + 4800, sampleOnly = false) {
+  if (input.reroll) {
+    input = restrictReroll(input);
+    if (!input) return { total: 0n, result: null };
+    sampleOnly = true;
+  }
   const compile = rules => rules.map(rule => ({ ...rule, ids: new Set(rule.ids), landscapeIds: new Set(rule.landscapeIds ?? []) }));
   const request = { ...input, rules: compile(input.rules), landscapeRules: compile(input.landscapeRules) };
   const { fixed, candidates, rules } = request;
@@ -1650,6 +1689,14 @@ function analyzeKingdom(input, onFound, deadline = Date.now() + 4800, sampleOnly
     visits(main => {
       sample = chooseLandscapes(main, request, true, tick);
       if (!sample) return false;
+      if (request.reroll) {
+        // Preserve the boundary between exported and planning piles.
+        const { id, main, landscapes } = request.reroll;
+        const replace = (before, after) => before.map(value =>
+          value === id ? after.find(next => !before.includes(next)) : value);
+        sample.main = replace(main, sample.main);
+        sample.landscapes = replace(landscapes, sample.landscapes);
+      }
       onFound(sample);
       return true;
     });
@@ -1961,7 +2008,7 @@ const defaultRanges = {
   "land-total": [0, 2],
   "land-type-event": [0, 2],
   "land-type-landmark": [0, 0],
-  "land-type-project": [0, 0],
+  "land-type-project": [0, 2],
   "land-type-way": [0, 0],
   "land-type-trait": [0, 0],
 };
@@ -3031,23 +3078,36 @@ function appendCardVisual(item, card, area) {
   updateCardVisual({ card, panel: visual });
 }
 
+function appendDrawActions(item, card) {
+  const actions = document.createElement("div");
+  actions.className = "draw-actions";
+  const reroll = document.createElement("button");
+  reroll.type = "button";
+  reroll.textContent = tr("Neu würfeln", "Reroll");
+  reroll.setAttribute("aria-label", tr(cardTitle(card, uiLanguage) + " neu würfeln", "Reroll " + cardTitle(card, uiLanguage)));
+  reroll.addEventListener("click", () => checkRules(false, card.id));
+  const pin = document.createElement("input");
+  const label = document.createElement("label");
+  const choice = poolChoices.get(card.id);
+  pin.type = "checkbox";
+  pin.checked = choice.value === "pinned";
+  pin.setAttribute("aria-label", tr(cardTitle(card, uiLanguage) + " festhalten", "Pin " + cardTitle(card, uiLanguage)));
+  reroll.disabled = pin.checked;
+  resultPins.set(card.id, { pin, reroll });
+  pin.addEventListener("change", () => {
+    choice.value = pin.checked ? "pinned" : "random";
+    updateCardChoice(card.id);
+  });
+  label.append(pin, tr(" Festhalten", " Pin"));
+  actions.append(label, reroll);
+  item.append(actions);
+}
+
 function showCards(result, list = cardsList) {
   for (const card of result) {
     const item = document.createElement("li");
     appendCardVisual(item, card, list.id);
-    const pin = document.createElement("input");
-    const label = document.createElement("label");
-    const choice = poolChoices.get(card.id);
-    pin.type = "checkbox";
-    pin.checked = choice.value === "pinned";
-    pin.setAttribute("aria-label", tr(cardTitle(card, uiLanguage) + " festhalten", "Pin " + cardTitle(card, uiLanguage)));
-    resultPins.set(card.id, pin);
-    pin.addEventListener("change", () => {
-      choice.value = pin.checked ? "pinned" : "random";
-      updateCardChoice(card.id);
-    });
-    label.append(pin, tr(" Festhalten", " Pin"));
-    item.append(label);
+    appendDrawActions(item, card);
     list.append(item);
   }
 }
@@ -3080,8 +3140,8 @@ function clearOutputs() {
 }
 
 function updateCardChoice(id) {
-  const pin = resultPins.get(id);
-  if (pin) pin.checked = poolChoices.get(id).value === "pinned";
+  const actions = resultPins.get(id);
+  if (actions) actions.reroll.disabled = actions.pin.checked = poolChoices.get(id).value === "pinned";
   scheduleRuleCheck();
 }
 
@@ -3489,13 +3549,19 @@ function readDrawRequest() {
   };
 }
 
-function checkRules(drawWhenReady = false) {
+function checkRules(drawWhenReady = false, rerollId) {
   clearTimeout(ruleCheckTimer);
   ruleCheckTimer = undefined;
   stopAnalysis();
   preparedDraw = null;
   try {
     const request = readDrawRequest();
+    if (rerollId) {
+      const { main, landscapes, withColonies, withShelters } = currentResult;
+      request.reroll = { id: rerollId, main, landscapes, assignments: currentResult.assignments };
+      if (request.colonies === "rules") request.colonies = withColonies ? "always" : "never";
+      if (request.shelters === "rules") request.shelters = withShelters ? "always" : "never";
+    }
     const script = document.getElementById("generator-solver").textContent;
     analysisUrl = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
     const worker = new Worker(analysisUrl);
@@ -3503,6 +3569,17 @@ function checkRules(drawWhenReady = false) {
     let sample;
     const settle = (total, result, reusable = false) => {
       clearTimeout(analysisDeadline);
+      if (rerollId) {
+        if (result) showDraw(result);
+        else {
+          status.className = "error";
+          status.textContent = total === "0"
+            ? tr("Kein regelkonformer Ersatz möglich. Die Ziehung bleibt erhalten.", "No valid replacement. The draw is unchanged.")
+            : tr("Zeitlimit erreicht. Die Ziehung bleibt erhalten.", "Time limit reached. The draw is unchanged.");
+        }
+        checkRules();
+        return;
+      }
       if (!reusable) stopAnalysis();
       if (result) {
         preparedDraw = { result, reusable };
@@ -3886,7 +3963,7 @@ function showSetup(result) {
     const card = cardById.get(id);
     if (card) appendCardVisual(item, card, "setup-" + previewNumber++);
   }
-  function appendList(title, ids) {
+  function appendList(title, ids, selectable = false) {
     if (!ids.length) return;
     const group = document.createElement("div");
     group.className = "setup-group";
@@ -3896,12 +3973,13 @@ function showSetup(result) {
     for (const id of ids) {
       const item = document.createElement("li");
       appendCard(item, id);
+      if (selectable) appendDrawActions(item, cardById.get(id));
       list.append(item);
     }
     group.append(label, list);
     groups.append(group);
   }
-  appendList(tr("Landschaften", "Landscapes"), result.landscapes);
+  appendList(tr("Landschaften", "Landscapes"), result.landscapes, true);
   for (const assignment of result.assignments) {
     const role = setupTerm(assignment.role);
     const label = assignment.source ? role + tr(" für ", " for ") + cardTitle(cardById.get(assignment.source), uiLanguage) : role;
@@ -4876,8 +4954,8 @@ function resetCardChoices(choice) {
   for (const [id, field] of poolChoices) {
     if (field.value !== choice) continue;
     field.value = "random";
-    const pin = resultPins.get(id);
-    if (pin) pin.checked = false;
+    const actions = resultPins.get(id);
+    if (actions) actions.reroll.disabled = actions.pin.checked = false;
   }
   scheduleRuleCheck();
 }

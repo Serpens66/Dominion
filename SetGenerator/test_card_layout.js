@@ -532,6 +532,44 @@ async function exercise(browser) {
     return JSON.stringify(fail);
   })()`));
   report.failures.push(...report.interactions.map(kind=>({kind})));
+  const rerolls = JSON.parse(await browser.evaluate(`(async () => {
+    const saved = collectSettings();
+    const failures = [];
+    const waitForDraw = async previous => {
+      for (let i = 0; i < 300 && currentResult === previous; i++)
+        await new Promise(resolve => setTimeout(resolve, 25));
+      if (currentResult === previous) throw Error(status.textContent + ' ' + ruleStatus.textContent);
+      return currentResult;
+    };
+    try {
+      rangeInputs.get('land-exp-renaissance')[0].value = '1';
+      rangeInputs.get('land-exp-renaissance')[1].value = '1';
+      const previous = currentResult;
+      checkRules(true);
+      const first = await waitForDraw(previous);
+      const project = first.landscapes[0];
+      if (!cardById.get(project).types.includes('project')) failures.push('draw-project');
+      const controls = resultPins.get(project);
+      controls.pin.click();
+      if (!controls.reroll.disabled || collectSettings().cardChoices[project] !== 'pinned') failures.push('pin-project');
+      const before = output.value;
+      resultPins.get(first.main[0]).reroll.click();
+      const second = await waitForDraw(first);
+      if (output.value === before || second.main[0] === first.main[0] ||
+          second.main.slice(1).join() !== first.main.slice(1).join() ||
+          second.landscapes.join() !== first.landscapes.join()) failures.push('reroll-pile');
+      resultPins.get(project).pin.click();
+      resultPins.get(project).reroll.click();
+      const third = await waitForDraw(second);
+      if (third.main.join() !== second.main.join() || third.landscapes.includes(project) ||
+          third.landscapes.length !== 1 || !output.value.includes(third.landscapes[0])) failures.push('reroll-project');
+    } finally {
+      applySettings(saved);
+      scheduleRuleCheck();
+    }
+    return JSON.stringify(failures);
+  })()`));
+  report.failures.push(...rerolls.map(kind => ({kind})));
   const setup = JSON.parse(await browser.evaluate(`(async () => {
     uiLanguage = 'de';
     const result = {main:['duplicate','vault','cellar','mint','market','moat','village','smithy','chapel','workshop'],landscapes:['advance','way_of_the_horse'],components:['platinum','potion','curse','champion','key'],assignments:[],material:[],needsSteamCheck:[],randomExpansions:[]};

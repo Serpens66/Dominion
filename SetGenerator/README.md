@@ -8,6 +8,10 @@
 2. Klicke auf **Königreich ziehen** und dann auf **Für Dominion kopieren**.
 3. Füge den Code in das Kartensuchfeld der Königreich-Auswahl in Dominion ein.
 
+Mit **Neu würfeln** ersetzt du genau einen Hauptstapel oder eine Landschaft. Die übrigen Stapel und Landschaften bleiben erhalten. Abhängige Zusatzkarten und der Kingdom-Code werden neu ermittelt. Gibt es keinen passenden Ersatz, bleibt die Ziehung unverändert. **Festhalten** sperrt den Einzelwurf und übernimmt den Eintrag auch in die nächste vollständige Ziehung.
+
+Für Projekte muss die Obergrenze unter **Landschaften → Projekte** größer als null sein. Ältere Einstellungen können noch 0–0 enthalten. Bei **Auto** muss Renaissance für die Ziehung freigegeben sein. Mit einer eigenen Landschaftsquote für Renaissance kannst du Projekte auch ohne Hauptstapel aus dieser Erweiterung zulassen.
+
 Der Kingdom-Code enthält auch die gezogenen Landschaften, Verbündeten, Prophezeiungen und Zusatzkarten-Zuordnungen sowie die konkrete Auswahl für Platin/Kolonien und Unterschlüpfe. Ausgeschaltete Optionen werden ausdrücklich mitgegeben. Automatisch benötigtes Material wie Pferde und Ruinen folgt den ausgewählten Karten. Der Abschnitt `-e` nennt die Erweiterungen der exportierten Auswahl. Für die automatische Übernahme der Aufbauoptionen ist der passende Import-Patch nötig; ohne ihn Platin/Kolonien, Unterschlüpfe und Landschaftszahl im Spiel prüfen.
 
 Ein **Steam-Teilcode** nennt unter dem Ausgabefeld die fehlenden Aufbau-Auswahlen. Das betrifft das noch nicht unterstützte Schwarzmarktdeck, mehr als vier Landschaftseinträge einschließlich Verbündeten und Prophezeiungen sowie Ziele außerhalb der ersten zehn Hauptstapel. Der Hinweis auf ausstehende Steam-Importtests bleibt sichtbar; die Syntax ist statisch geprüft. [Exportbefund und Grenzen](../Documentation/Kingdom_Code_Extras.md)
